@@ -5,8 +5,14 @@ import MapGGAPI from '../components/map_gg_api';
 import CreatePin from '../components/pins/CreatePin';
 import CreateCollection from '../components/collections/CreateCollection';
 import { publicCollections } from '../data/publicCollections';
+import MyPins from './MyPins';
 
-export default function DefaultPage() {
+export default function DefaultPage({
+    isMyPinOpen,
+    accessToken,
+    apiBaseUrl
+}) {
+>>>>>>> e12f2ca (Endpoints for pins (frontend))
     // set const variables to turn on create pin
     const [isCreatePinOpen, setIsCreatePinOpen] = useState(false);
     const [isCreateCollectionOpen, setIsCreateCollectionOpen] = useState(false);
@@ -25,6 +31,30 @@ export default function DefaultPage() {
             color: collection.color,
         })));
 
+        // createPin function to Create a Pin -> using POST
+    async function createPin(newPin) {
+        if (!apiBaseUrl || !accessToken) {
+        throw new Error('API connection or login is not available.');
+    }
+
+    const response = await fetch(`${apiBaseUrl}/pins`, {
+        method: 'POST',
+        headers: {
+            Authorization: `Bearer ${accessToken}`,
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            title: newPin.label,
+            description: newPin.description,
+        }),
+    });
+
+    if (!response.ok) {
+        throw new Error(`Could not create pin (${response.status}).`);
+    }
+
+    return response.json();
+}
     return (
         <main className = "min-h-screen bg-[#F8F9FE] ">
             <Navbar />
@@ -44,13 +74,20 @@ export default function DefaultPage() {
                     />
 
             <div className = "flex flex-1 items-center justify-center">
-                <MapGGAPI pins={visiblePins} />
+
+                {isMyPinOpen
+                ? <MyPins
+                    accessToken={accessToken}
+                    apiBaseUrl={apiBaseUrl}
+                />
+                : <MapGGAPI pins={visiblePins} />}
            </div>
 
             {/*Create Pin Modal*/}
             {isCreatePinOpen && (
                 <CreatePin
-                onClose = { () => setIsCreatePinOpen(false)} />
+                onClose = { () => setIsCreatePinOpen(false)}
+                onSave={createPin} />
             )}
 
 
