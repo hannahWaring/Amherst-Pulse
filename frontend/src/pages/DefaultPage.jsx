@@ -12,6 +12,9 @@ export default function DefaultPage({
     accessToken,
     apiBaseUrl
 }) {
+import { publicCollections } from '../data/publicCollections';
+
+export default function DefaultPage() {
     // set const variables to turn on create pin
     const [isCreatePinOpen, setIsCreatePinOpen] = useState(false);
     const [isCreateCollectionOpen, setIsCreateCollectionOpen] = useState(false);

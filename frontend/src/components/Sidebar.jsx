@@ -6,6 +6,7 @@ const menuItems = [
     {label: 'Home', icon: House, route: "/home"},
     {label: 'Explore', icon: Compass, route: "/explore"},
     {label: 'My Pins', icon: MapPin, route: "/MyPins"},
+    {label: 'My Pins', icon: MapPin, route: "/pins"},
     {label: 'My Collections', icon: Folder, route: "/collections"},
     {label: 'Settings', icon: Settings, route: "/settings"}
 ];
@@ -33,6 +34,25 @@ export default function Sidebar({
         const isActive =
             currentPath === item.route ||
             (item.label === 'Home' && currentPath === '/');
+            <nav className = "flex flex-col gap-2">
+            {menuItems.map((item) => {
+                const Icon = item.icon;
+                // label with icon
+                return  (
+                    <a
+                    href={item.route}
+                    key={item.label}
+                    className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium ${
+                       currentPath === item.route || (item.label === 'Home' && currentPath === '/')
+                       ? 'bg-violet-100 text-violet-700 dark:bg-violet-500/20 dark:text-violet-400'
+                       : 'text-slate-600 dark:text-slate-300'
+                    }`}
+                    > 
+                    {/* label */}
+                       <Icon className="h-5 w-5" />
+                       {item.label}
+                    </a>
+                );
 
         return (
             <a
