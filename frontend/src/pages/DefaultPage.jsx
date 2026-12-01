@@ -6,9 +6,7 @@ import CreatePin from '../components/pins/CreatePin';
 import CreateCollection from '../components/collections/CreateCollection';
 import { publicCollections } from '../data/publicCollections';
 
-export default function DefaultPage() {
-
-
+export default function DefaultPage({ isAuthenticated = false, onLogout }) {
     // set const variables to turn on create pin
     const [isCreatePinOpen, setIsCreatePinOpen] = useState(false);
     const [isCreateCollectionOpen, setIsCreateCollectionOpen] = useState(false);
@@ -29,10 +27,11 @@ export default function DefaultPage() {
 
     return (
         <main className = "min-h-screen bg-[#F8F9FE] ">
-            <Navbar />
+            <Navbar isAuthenticated={isAuthenticated} onLogout={onLogout} />
 
             <div className = "flex">
                 <Sidebar
+                    isAuthenticated={isAuthenticated}
                     onCreatePin = {() => setIsCreatePinOpen(true)}
                     onCreateCollection = {() => setIsCreateCollectionOpen(true)}
                     selectedCollectionIds={selectedCollectionIds}

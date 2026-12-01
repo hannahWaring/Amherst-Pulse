@@ -8,7 +8,7 @@ import CreatePin from '../components/pins/CreatePin';
 import CreateCollection from '../components/collections/CreateCollection';
 import { publicCollections } from '../data/publicCollections';
 
-export default function CollectionPage({ collectionId }) {
+export default function CollectionPage({ collectionId, isAuthenticated = false, onLogout }) {
   const [isCreatePinOpen, setIsCreatePinOpen] = useState(false);
   const [isCreateCollectionOpen, setIsCreateCollectionOpen] = useState(false);
   const [isEditCollectionOpen, setIsEditCollectionOpen] = useState(false);
@@ -21,7 +21,7 @@ export default function CollectionPage({ collectionId }) {
   }, [collectionId]);
 
   const currentUsername = 'janedoe';
-  const canEditCollection = collection?.ownerUsername === currentUsername;
+  const canEditCollection = isAuthenticated && collection?.ownerUsername === currentUsername;
   const backHref = new URLSearchParams(window.location.search).get('from') === 'collections'
     ? '/collections'
     : '/explore';
@@ -30,10 +30,11 @@ export default function CollectionPage({ collectionId }) {
   return (
     <main className="flex h-screen flex-col overflow-hidden bg-[#F8F9FE]">
       <div className="shrink-0">
-        <Navbar />
+        <Navbar isAuthenticated={isAuthenticated} onLogout={onLogout} />
       </div>
       <div className="flex min-h-0 flex-1 overflow-hidden">
         <Sidebar
+          isAuthenticated={isAuthenticated}
           onCreatePin={() => setIsCreatePinOpen(true)}
           onCreateCollection={() => setIsCreateCollectionOpen(true)}
         />
