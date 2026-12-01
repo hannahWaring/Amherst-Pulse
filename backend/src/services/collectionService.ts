@@ -1,6 +1,11 @@
 import { supabaseAdmin } from "../lib/supabase.js";
 import crypto from "node:crypto";
-import { conflict, forbidden, notFound } from "../errors/AppError.js";
+import {
+  conflict,
+  forbidden,
+  notFound,
+  unauthorized,
+} from "../errors/AppError.js";
 import { collectionsRepository } from "../repositories/collectionRepository.js";
 import { pinsRepository } from "../repositories/pinRepository.js";
 import {
