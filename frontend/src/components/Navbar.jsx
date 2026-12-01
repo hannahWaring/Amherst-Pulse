@@ -1,7 +1,7 @@
 import React from 'react';
 import { MapPin, Search, Bell, UserCircle } from 'lucide-react';
 
-export default function Navbar() {
+export default function Navbar({ isAuthenticated = false, onLogout }) {
     return (
     <header className="flex h-16 w-full items-center justify-between border-b border-slate-200 bg-white px-6 dark:border-[#30363d] dark:bg-[#161b22]">
 
@@ -27,6 +27,11 @@ export default function Navbar() {
 
               {/*Account*/}
               <div className = "flex items-center gap-5">
+                {isAuthenticated && (
+                    <button type="button" onClick={onLogout} className="text-sm font-semibold text-violet-700 hover:underline">
+                        Log out
+                    </button>
+                )}
                 <button type="button" aria-label = "Notifications">
                     <Bell className = "h-5 w-5 text-slate-600 dark:text-slate-300" />
                 </button>

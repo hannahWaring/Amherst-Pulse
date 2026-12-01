@@ -21,7 +21,7 @@ const tabs = [
   { id: 'about', label: 'About', icon: Info, Content: AboutTab },
 ];
 
-export default function SettingsPage() {
+export default function SettingsPage({ isAuthenticated = false, onLogout }) {
   const [activeTab, setActiveTab] = useState('account');
   const [theme, setTheme] = useState('Light');
   const [layout, setLayout] = useState('Default');
@@ -48,10 +48,11 @@ export default function SettingsPage() {
       }`}
     >
       <div className="shrink-0">
-        <Navbar />
+        <Navbar isAuthenticated={isAuthenticated} onLogout={onLogout} />
       </div>
       <div className="flex min-h-0 flex-1 overflow-hidden">
         <Sidebar
+          isAuthenticated={isAuthenticated}
           onCreatePin={() => setIsCreatePinOpen(true)}
           onCreateCollection={() => setIsCreateCollectionOpen(true)}
         />

@@ -8,7 +8,7 @@ import CreateCollection from '../components/collections/CreateCollection';
 import { publicCollections } from '../data/publicCollections';
 
 
-export default function ExplorePage() {
+export default function ExplorePage({ isAuthenticated = false, onLogout }) {
   const [isCreatePinOpen, setIsCreatePinOpen] = useState(false);
   const [isCreateCollectionOpen, setIsCreateCollectionOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -23,10 +23,11 @@ export default function ExplorePage() {
   return (
     <main className="flex h-screen flex-col overflow-hidden bg-[#F8F9FE]">
       <div className="shrink-0">
-        <Navbar />
+        <Navbar isAuthenticated={isAuthenticated} onLogout={onLogout} />
       </div>
       <div className="flex min-h-0 flex-1 overflow-hidden">
         <Sidebar
+          isAuthenticated={isAuthenticated}
           onCreatePin={() => setIsCreatePinOpen(true)}
           onCreateCollection={() => setIsCreateCollectionOpen(true)}
         />

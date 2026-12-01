@@ -18,6 +18,7 @@ export default function Sidebar({
     onCollectionToggle,
     selectedRso = '',
     onRsoChange,
+    isAuthenticated = false,
 }) {
     const currentPath = window.location.pathname;
     const isCollectionsPage = currentPath.startsWith('/collections');
@@ -51,7 +52,7 @@ export default function Sidebar({
     })}
 </nav>
         
-<div className="mt-5 border-t border-slate-100 pt-5 dark:border-[#30363d]">
+{isAuthenticated && <div className="mt-5 border-t border-slate-100 pt-5 dark:border-[#30363d]">
   <button
     type="button"
     onClick={() => setIsCreateMenuOpen((isOpen) => !isOpen)}
@@ -86,7 +87,7 @@ export default function Sidebar({
       </button>
     </div>
   )}
-</div>
+</div>}
 
             {!isCollectionsPage && !isSettingsPage && !isExplorePage && <>
             <div className = "mt-10">

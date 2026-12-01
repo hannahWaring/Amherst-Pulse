@@ -30,17 +30,18 @@ const collections = [
   
 ];
 
-export default function ViewCollections() {
+export default function ViewCollections({ isAuthenticated = false, onLogout }) {
   const [isCreatePinOpen, setIsCreatePinOpen] = useState(false);
   const [isCreateCollectionOpen, setIsCreateCollectionOpen] = useState(false);
 
   return (
     <main className="flex h-screen flex-col overflow-hidden bg-[#F8F9FE]">
       <div className="shrink-0">
-        <Navbar />
+        <Navbar isAuthenticated={isAuthenticated} onLogout={onLogout} />
       </div>
       <div className="flex min-h-0 flex-1 overflow-hidden">
         <Sidebar
+          isAuthenticated={isAuthenticated}
           onCreatePin={() => setIsCreatePinOpen(true)}
           onCreateCollection={() => setIsCreateCollectionOpen(true)}
         />

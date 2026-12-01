@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { MapPin, Compass, ArrowRight, X, Eye, EyeOff } from "lucide-react";
+import { signIn, signUp } from "../api";
 
 const pins = [
   { top: "38%", left: "18%", color: "#14b8a6" },
@@ -8,13 +9,14 @@ const pins = [
   { top: "58%", left: "82%", color: "#f97316" },
 ];
 
-export default function WelcomePage({ onGetStarted }) {
+export default function WelcomePage({ onGetStarted, onAuthSuccess }) {
   const [showLogin, setShowLogin] = useState(false);
   const [isSignUp, setIsSignUp] = useState(false);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const closeLogin = () => {
     setShowLogin(false);
@@ -26,14 +28,25 @@ export default function WelcomePage({ onGetStarted }) {
     setError("");
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!username.trim() || !password) {
       setError("Please enter your username and password.");
       return;
     }
     setError("");
-    // TODO: connect to backend /login and /signup once ready
+    setIsSubmitting(true);
+    try {
+      const session = isSignUp
+        ? await signUp(username.trim(), password)
+        : await signIn(username.trim(), password);
+      closeLogin();
+      onAuthSuccess?.(session);
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -222,9 +235,10 @@ export default function WelcomePage({ onGetStarted }) {
               {/* Submit button */}
               <button
                 type="submit"
+                disabled={isSubmitting}
                 className="w-full rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 py-3 font-semibold text-white shadow-lg shadow-indigo-500/25 transition hover:from-indigo-700 hover:to-violet-700"
               >
-                {isSignUp ? "Sign Up" : "Log In"}
+                {isSubmitting ? "Please wait…" : isSignUp ? "Sign Up" : "Log In"}
               </button>
 
               {/* Toggle between log in and sign up */}
