@@ -263,3 +263,4 @@ export default function WelcomePage({ onGetStarted }) {
     </main>
   );
 }
+
