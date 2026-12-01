@@ -105,7 +105,7 @@ router.use(authenticate);
  *       500:
  *         description: "`null value in column \"<column>\" of relation \"collections\" violates not-null constraint` · `invalid input syntax for type uuid: \"<value>\"` · `insert or update on table \"collections\" violates foreign key constraint \"collections_owner_id_fkey\"`"
  */
-router.post("/", upload.single("image"), createCollection);
+router.post("/", authenticate, upload.single("image"), createCollection);
 
 /**
  * @openapi
@@ -226,7 +226,7 @@ router.get("/:id", getCollection);
  *       500:
  *         description: "`invalid input syntax for type uuid: \"<id>\"` · `Cannot coerce the result to a single JSON object` (empty body)"
  */
-router.patch("/:id", upload.single("image"), updateCollection);
+router.patch("/:id", authenticate, upload.single("image"), updateCollection);
 /**
  * @openapi
  * /collections/{id}:

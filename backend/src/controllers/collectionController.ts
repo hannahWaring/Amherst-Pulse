@@ -98,7 +98,7 @@ export async function updateCollection(
 
     // req.body is undefined in Express 5 when no JSON body was sent.
     const body = req.body ?? {};
-    const collection = await collectionService.updateCollection(id, body,req.file);
+    const collection = await collectionService.updateCollection(req.user!.id, id, body,req.file);
     res.status(200).json(collection);
   } catch (error) {
     next(error);

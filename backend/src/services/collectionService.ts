@@ -112,6 +112,7 @@ export const collectionService = {
 
   // update a collection
 async updateCollection(
+  userId: string,
   id: string,
   input: UpdateCollectionInput,
   file?: Express.Multer.File,
@@ -122,6 +123,10 @@ async updateCollection(
 
   if (!existingCollection) {
     throw notFound("Collection not found");
+  }
+
+  if (existingCollection.owner_id !== userId) {
+    throw forbidden("Only the owner of this collection can do this");
   }
 
   // Upload a new image only if the user provided one.
