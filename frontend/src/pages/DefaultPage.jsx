@@ -4,10 +4,11 @@ import Sidebar from '../components/Sidebar';
 import MapGGAPI from '../components/map_gg_api';
 import CreatePin from '../components/pins/CreatePin';
 import CreateCollection from '../components/collections/CreateCollection';
-import MyPins from './MyPins';
 import { publicCollections } from '../data/publicCollections';
 
-export default function DefaultPage({isMyPinOpen}) {
+export default function DefaultPage() {
+
+
     // set const variables to turn on create pin
     const [isCreatePinOpen, setIsCreatePinOpen] = useState(false);
     const [isCreateCollectionOpen, setIsCreateCollectionOpen] = useState(false);
@@ -34,7 +35,6 @@ export default function DefaultPage({isMyPinOpen}) {
                 <Sidebar
                     onCreatePin = {() => setIsCreatePinOpen(true)}
                     onCreateCollection = {() => setIsCreateCollectionOpen(true)}
-
                     selectedCollectionIds={selectedCollectionIds}
                     onCollectionToggle={(collectionId) => setSelectedCollectionIds((current) =>
                         current.includes(collectionId)
@@ -46,9 +46,7 @@ export default function DefaultPage({isMyPinOpen}) {
                     />
 
             <div className = "flex flex-1 items-center justify-center">
-                {isMyPinOpen
-                ? <MyPins />
-                : <MapGGAPI pins={visiblePins} />}
+                <MapGGAPI pins={visiblePins} />
            </div>
 
             {/*Create Pin Modal*/}

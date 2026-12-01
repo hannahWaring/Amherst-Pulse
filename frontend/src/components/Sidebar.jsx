@@ -5,7 +5,7 @@ import { publicCollections } from '../data/publicCollections';
 const menuItems = [
     {label: 'Home', icon: House, route: "/home"},
     {label: 'Explore', icon: Compass, route: "/explore"},
-    {label: 'My Pins', icon: MapPin, route: "/MyPins"},
+    {label: 'My Pins', icon: MapPin, route: "/pins"},
     {label: 'My Collections', icon: Folder, route: "/collections"},
     {label: 'Settings', icon: Settings, route: "/settings"}
 ];
