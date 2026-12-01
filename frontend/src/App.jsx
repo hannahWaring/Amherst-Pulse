@@ -12,7 +12,6 @@ export default function App() {
 
   useEffect(() => {
     const handlePopState = () => setPath(window.location.pathname);
-
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);

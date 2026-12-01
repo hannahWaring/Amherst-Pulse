@@ -7,7 +7,6 @@ import CreateCollection from '../components/collections/CreateCollection';
 import { publicCollections } from '../data/publicCollections';
 
 export default function DefaultPage() {
-
     // set const variables to turn on create pin
     const [isCreatePinOpen, setIsCreatePinOpen] = useState(false);
     const [isCreateCollectionOpen, setIsCreateCollectionOpen] = useState(false);
@@ -46,7 +45,6 @@ export default function DefaultPage() {
 
             <div className = "flex flex-1 items-center justify-center">
                 <MapGGAPI pins={visiblePins} />
-
            </div>
 
             {/*Create Pin Modal*/}
