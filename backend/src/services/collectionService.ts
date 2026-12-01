@@ -192,7 +192,7 @@ async updateCollection(
   }
 },
   // delete a collection
-  async deleteCollection(id: string) {
+  async deleteCollection(userId: string, id: string) {
     const existingCollection = await collectionsRepository.findById(id);
     if (!existingCollection) {
       throw notFound("Collection not found");
