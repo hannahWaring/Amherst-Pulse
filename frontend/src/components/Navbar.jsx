@@ -1,5 +1,5 @@
 import React from 'react';
-import { MapPin, Search, Bell, UserCircle } from 'lucide-react';
+import { MapPin, Search, UserCircle } from 'lucide-react';
 
 export default function Navbar() {
     return (
@@ -27,9 +27,6 @@ export default function Navbar() {
 
               {/*Account*/}
               <div className = "flex items-center gap-5">
-                <button type="button" aria-label = "Notifications">
-                    <Bell className = "h-5 w-5 text-slate-600 dark:text-slate-300" />
-                </button>
                 <a href="/settings" aria-label = "Settings">
                     <UserCircle className = "h-8 w-8 text-violet-600 dark:text-violet-400" />
                 </a>

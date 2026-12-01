@@ -1,10 +1,7 @@
-import { useState } from 'react';
-import Toggle from './Toggle';
 import SettingRow from './SettingRow';
 import { DEFAULT_FONT_SIZE } from './fontSize';
 
 const themeOptions = ['Light', 'Dark', 'System'];
-const layoutOptions = ['Compact', 'Default', 'Comfortable'];
 const SNAP_DISTANCE = 0.75;
 
 function OptionPicker({ options, selected, onSelect, label }) {
@@ -33,14 +30,9 @@ function OptionPicker({ options, selected, onSelect, label }) {
 export default function AppearanceTab({
   theme,
   onThemeChange,
-  layout,
-  onLayoutChange,
   fontSize,
   onFontSizeChange,
 }) {
-  const [highContrast, setHighContrast] = useState(false);
-  const [reducedMotion, setReducedMotion] = useState(false);
-
   const handleFontSizeChange = (event) => {
     const value = Number(event.target.value);
     const isNearDefault = Math.abs(value - DEFAULT_FONT_SIZE) < SNAP_DISTANCE;
@@ -53,9 +45,6 @@ export default function AppearanceTab({
         <h3 className="text-sm font-bold uppercase tracking-wide text-slate-400">Appearance</h3>
         <SettingRow label="Theme">
           <OptionPicker options={themeOptions} selected={theme} onSelect={onThemeChange} label="Theme" />
-        </SettingRow>
-        <SettingRow label="Layout">
-          <OptionPicker options={layoutOptions} selected={layout} onSelect={onLayoutChange} label="Layout" />
         </SettingRow>
       </div>
 
@@ -79,12 +68,6 @@ export default function AppearanceTab({
             </datalist>
             <span className="w-10 text-right text-sm text-slate-500 dark:text-slate-400">{fontSize}px</span>
           </div>
-        </SettingRow>
-        <SettingRow label="High contrast">
-          <Toggle label="High contrast" checked={highContrast} onChange={setHighContrast} />
-        </SettingRow>
-        <SettingRow label="Reduced motion">
-          <Toggle label="Reduced motion" checked={reducedMotion} onChange={setReducedMotion} />
         </SettingRow>
       </div>
     </div>

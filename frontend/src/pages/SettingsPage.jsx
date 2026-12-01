@@ -9,7 +9,6 @@ import NotificationsTab from '../components/settings/NotificationsTab';
 import AppearanceTab from '../components/settings/AppearanceTab';
 import HelpTab from '../components/settings/HelpTab';
 import AboutTab from '../components/settings/AboutTab';
-import { LayoutContext } from '../components/settings/LayoutContext';
 import { DEFAULT_FONT_SIZE, textSizeVariables } from '../components/settings/fontSize';
 import useSystemPrefersDark from '../components/settings/useSystemPrefersDark';
 
@@ -24,7 +23,6 @@ const tabs = [
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState('account');
   const [theme, setTheme] = useState('Light');
-  const [layout, setLayout] = useState('Default');
   const [fontSize, setFontSize] = useState(DEFAULT_FONT_SIZE);
   const [isCreatePinOpen, setIsCreatePinOpen] = useState(false);
   const [isCreateCollectionOpen, setIsCreateCollectionOpen] = useState(false);
@@ -35,8 +33,6 @@ export default function SettingsPage() {
   const sharedTabProps = {
     theme,
     onThemeChange: setTheme,
-    layout,
-    onLayoutChange: setLayout,
     fontSize,
     onFontSizeChange: setFontSize,
   };
@@ -87,7 +83,6 @@ export default function SettingsPage() {
               </nav>
 
               <div className="min-w-0 flex-1 rounded-2xl border border-slate-200 bg-white p-6 dark:border-[#30363d] dark:bg-[#161b22]">
-                <LayoutContext.Provider value={layout}>
                   {tabs.map((tab) => {
                     const Content = tab.Content;
                     return (
@@ -99,7 +94,6 @@ export default function SettingsPage() {
                       </div>
                     );
                   })}
-                </LayoutContext.Provider>
               </div>
             </div>
           </div>
