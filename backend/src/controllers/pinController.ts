@@ -24,7 +24,7 @@ export async function createPin(
     const user = req.user!;
     // req.body is undefined in Express 5 when no JSON body was sent.
     const body = req.body ?? {};
-    const pin = await pinsService.createPin(user.id, body);
+    const pin = await pinsService.createPin(user.id, body, req.file);
     res.status(201).json(pin);
   } catch (error) {
     next(error);
@@ -105,7 +105,7 @@ export async function updatePin(
 
     // req.body is undefined in Express 5 when no JSON body was sent.
     const body = req.body ?? {};
-    const pin = await pinsService.updatePin(user.id, id, body);
+    const pin = await pinsService.updatePin(user.id, id, body,req.file);
 
     res.status(200).json(pin);
   } catch (error) {

@@ -22,7 +22,7 @@ export async function createCollection(
     const user = req.user!;
     // req.body is undefined in Express 5 when no JSON body was sent.
     const body = req.body ?? {};
-    const collection = await collectionService.createCollection(user.id, body);
+    const collection = await collectionService.createCollection(user.id, body,req.file);
     res.status(201).json(collection);
   } catch (error) {
     next(error);
@@ -98,7 +98,7 @@ export async function updateCollection(
 
     // req.body is undefined in Express 5 when no JSON body was sent.
     const body = req.body ?? {};
-    const collection = await collectionService.updateCollection(id, body);
+    const collection = await collectionService.updateCollection(id, body,req.file);
     res.status(200).json(collection);
   } catch (error) {
     next(error);

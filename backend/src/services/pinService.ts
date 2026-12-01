@@ -1,6 +1,9 @@
 import { forbidden, notFound } from "../errors/AppError.js";
 import { pinsRepository } from "../repositories/pinRepository.js";
 import type { CreatePinInput, UpdatePinInput } from "../types/pins.js";
+import { supabaseAdmin } from "../lib/supabase.js";
+import { randomUUID } from "crypto";
+
 import {
   validateCreatePin,
   validateUpdatePin,
@@ -24,6 +27,29 @@ function addPinStatus<T extends { ends_at: string | null }>(pin: T) {
   };
 }
 
+const PIN_BUCKET = "pin-images";
+
+async function uploadPinImage(file: Express.Multer.File) {
+  const filePath = `pins/${randomUUID()}`;
+
+  const { data, error } = await supabaseAdmin.storage
+    .from(PIN_BUCKET)
+    .upload(filePath, file.buffer, {
+      contentType: file.mimetype,
+      upsert: false,
+    });
+
+  if (error) throw error;
+
+  const { data: urlData } = supabaseAdmin.storage
+    .from(PIN_BUCKET)
+    .getPublicUrl(data.path);
+
+  return {
+    path: data.path,
+    url: urlData.publicUrl,
+  };
+}
 export const pinsService = {
 
   async canModifyPin(userId: string, pinId: string, creatorId: string) {
@@ -48,18 +74,43 @@ export const pinsService = {
 
   return false;
 },
+async createPin(
+  creatorId: string,
+  input: CreatePinInput,
+  file?: Express.Multer.File,
+) {
+  validateCreatePin(input);
 
-  async createPin(creatorId: string, input: CreatePinInput) {
-    validateCreatePin(input);
-    const pin = await pinsRepository.create(creatorId, input);
+  const uploadedImage = file
+    ? await uploadPinImage(file)
+    : null;
+
+  try {
+    const pin = await pinsRepository.create(
+      creatorId,
+      input,
+      uploadedImage?.url ?? null,
+    );
+
     return addPinStatus(pin);
-  },
+  } catch (error) {
+    // If database creation fails, clean up the uploaded image
+    if (uploadedImage) {
+      await supabaseAdmin.storage
+        .from(PIN_BUCKET)
+        .remove([uploadedImage.path]);
+    }
+
+    throw error;
+  }
+},
+
 
   async getPinsByCollection(collectionId: string) {
     const pins = await pinsRepository.findAllByCollection(collectionId);
     return pins.map(addPinStatus);
   },
-
+  
   async getPinById(id: string) {
     const pin = await pinsRepository.findById(id);
     if (!pin) {
@@ -68,24 +119,53 @@ export const pinsService = {
     return addPinStatus(pin);
   },
 
-  async updatePin(userid: string, id: string, input: UpdatePinInput) {
-    const existing = await this.getPinById(id);
-    if (!(await this.canModifyPin(userid, id, existing.creator_id))) {
+async updatePin(
+  userid: string,
+  id: string,
+  input: UpdatePinInput,
+  file?: Express.Multer.File,
+) {
+  const existing = await this.getPinById(id);
+
+  if (!(await this.canModifyPin(userid, id, existing.creator_id))) {
     throw forbidden("You do not have permission to modify this pin");
   }
-    validateUpdatePin(input);
-    const updatedPin = await pinsRepository.update(id, input);
+
+  validateUpdatePin(input);
+
+  const uploadedImage = file
+    ? await uploadPinImage(file)
+    : null;
+
+  try {
+    const updatedPin = await pinsRepository.update(id, {
+      ...input,
+      ...(uploadedImage ? { image_url: uploadedImage.url } : {}),
+    });
+
     return addPinStatus(updatedPin);
-  },
+  } catch (error) {
+    if (uploadedImage) {
+      await supabaseAdmin.storage
+        .from(PIN_BUCKET)
+        .remove([uploadedImage.path]);
+    }
+
+    throw error;
+  }
+},
 
   async deletePin(userId: string, id: string) {
-    const existing = await this.getPinById(id);
-    if (!(await this.canModifyPin(userId, id, existing.creator_id))) {
-    throw forbidden("You do not have permission to modify this pin");
+  const pin = await pinsRepository.findById(id);
+  if (!pin) {
+    throw notFound("Pin not found");
   }
-
-    await pinsRepository.delete(id);
+  if (pin.creator_id !== userId) {
+    throw forbidden("You can only delete your own pins");
+  }
+  await pinsRepository.delete(id);
   },
+  
   async getMyPins(userId: string) {
     const pins = await pinsRepository.findByCreator(userId);
     return pins.map(addPinStatus);

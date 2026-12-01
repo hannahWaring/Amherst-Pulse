@@ -9,8 +9,16 @@ import {
   deletePin,
   listMyPins
 } from "../controllers/pinController.js";
+import multer from "multer";
+
 
 const router = Router();
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 5 * 1024 * 1024, // 5MB
+  },
+});
 
 // Authenticate requests before reaching any pin controller.
 router.use(authenticate);
@@ -84,8 +92,7 @@ router.use(authenticate);
  *       401:
  *         description: "`Authentication required.`"
  */
-router.post("/", createPin);
-
+router.post("/", upload.single("image"), createPin);
 /**
  * @openapi
  * /pins/collection/{collectionId}:
@@ -186,8 +193,7 @@ router.get("/:id", getPin);
  *       404:
  *         description: "`Pin not found` · `Not found` (empty body)"
  */
-router.patch("/:id", updatePin);
-
+router.patch("/:id", upload.single("image"), updatePin);
 /**
  * @openapi
  * /pins/{id}:
