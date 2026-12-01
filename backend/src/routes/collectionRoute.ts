@@ -1,7 +1,11 @@
 import { Router } from "express";
 import multer from "multer";
 
-import { authenticate } from "../middleware/authenticate.js";
+import {
+  authenticate,
+  optionalAuthenticate,
+} from "../middleware/authenticate.js";
+import collectionMemberRouter from "./collectionMemberRoute.js";
 import {
   createCollection,
   listMyCollections,
@@ -12,8 +16,6 @@ import {
   addPin,
   removePin,
   listPublic,
-  share,
-  revoke,
 } from "../controllers/collectionController.js";
 
 // NOTE: the @openapi docstrings in this file are out of date. We need to rewrite this soon
@@ -38,8 +40,8 @@ const upload = multer({
   },
 });
 
-// Authenticate requests before reaching any collection controller.
-router.use(authenticate);
+// Login is required on every route except the public reads:
+// GET / (list public collections) and GET /:id (a public collection; login optional).
 
 /**
  * @openapi
@@ -146,7 +148,7 @@ router.get("/", listPublic);
  *       500:
  *         description: "`invalid input syntax for type uuid: \"<userId>\"`"
  */
-router.get("/mine", listMyCollections);
+router.get("/mine", authenticate, listMyCollections);
 
 /**
  * @openapi
@@ -171,7 +173,7 @@ router.get("/mine", listMyCollections);
  *       500:
  *         description: "`invalid input syntax for type uuid: \"<userId>\"`"
  */
-router.get("/shared", listSharedCollections);
+router.get("/shared", authenticate, listSharedCollections);
 
 /**
  * @openapi
@@ -196,7 +198,7 @@ router.get("/shared", listSharedCollections);
  *       500:
  *         description: "`invalid input syntax for type uuid: \"<id>\"`"
  */
-router.get("/:id", getCollection);
+router.get("/:id", optionalAuthenticate, getCollection);
 
 /**
  * @openapi
@@ -247,7 +249,7 @@ router.patch("/:id", authenticate, upload.single("image"), updateCollection);
  *       500:
  *         description: "`invalid input syntax for type uuid: \"<id>\"`"
  */
-router.delete("/:id", deleteCollection);
+router.delete("/:id", authenticate, deleteCollection);
 
 /**
  * @openapi
@@ -286,7 +288,7 @@ router.delete("/:id", deleteCollection);
  *       500:
  *         description: "`invalid input syntax for type uuid: \"<value>\"`"
  */
-router.post("/:id/addPin", addPin);
+router.post("/:id/addPin", authenticate, addPin);
 
 /**
  * @openapi
@@ -320,42 +322,9 @@ router.post("/:id/addPin", addPin);
  *       500:
  *         description: "`invalid input syntax for type uuid: \"<value>\"`"
  */
-router.delete("/:id/deletePin/:pinId", removePin);
+router.delete("/:id/deletePin/:pinId", authenticate, removePin);
 
-/**
- * @openapi
- * /collections/{id}/share:
- *   post:
- *     summary: Share a collection with a user (not implemented)
- *     tags: [Collections]
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - $ref: '#/components/parameters/CollectionId'
- *     responses:
- *       401:
- *         description: "`Authentication required.`"
- *       501:
- *         description: "`Not implemented`"
- */
-router.post("/:id/share", share);
-
-/**
- * @openapi
- * /collections/{id}/revoke:
- *   delete:
- *     summary: Revoke a user's access to a collection (not implemented)
- *     tags: [Collections]
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - $ref: '#/components/parameters/CollectionId'
- *     responses:
- *       401:
- *         description: "`Authentication required.`"
- *       501:
- *         description: "`Not implemented`"
- */
-router.delete("/:id/revoke", revoke);
+// Member routes (list, add, change role, remove): /collections/:id/members
+router.use("/:id/members", authenticate, collectionMemberRouter);
 
 export default router;

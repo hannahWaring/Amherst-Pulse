@@ -106,11 +106,29 @@ export const collectionService = {
     return await collectionsRepository.findAllSharedWithUser(userId);
   },
 
-  // get a collection by its id
-  async getCollectionById(id: string) {
+  // get all public collections
+  async getPublicCollections() {
+    return await collectionsRepository.findAllPublic();
+  },
+
+  // get a collection by its id: anyone can see a public one; a private one only its owner or a member
+  async getCollectionById(id: string, userId?: string) {
     const collection = await collectionsRepository.findById(id);
     if (!collection) {
       throw notFound("Collection not found");
+    }
+    if (collection.visibility === "public") {
+      return collection;
+    }
+    if (!userId) {
+      throw unauthorized("Authentication required.");
+    }
+    if (collection.owner_id === userId) {
+      return collection;
+    }
+    const role = await collectionsRepository.findMemberRole(id, userId);
+    if (role === null) {
+      throw forbidden("You do not have access to this collection");
     }
     return collection;
   },
@@ -178,6 +196,9 @@ async updateCollection(
     const existingCollection = await collectionsRepository.findById(id);
     if (!existingCollection) {
       throw notFound("Collection not found");
+    }
+    if (existingCollection.owner_id !== userId) {
+      throw forbidden("Only the owner of this collection can do this");
     }
     await collectionsRepository.delete(id);
   },
