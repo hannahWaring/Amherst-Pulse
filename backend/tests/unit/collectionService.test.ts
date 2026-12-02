@@ -43,10 +43,14 @@ describe("collectionService", () => {
         visibility: "public",
       } as any),
     ).resolves.toEqual(collection);
-    expect(collections.create).toHaveBeenCalledWith("owner", {
-      title: "Trip",
-      visibility: "public",
-    });
+    expect(collections.create).toHaveBeenCalledWith(
+      "owner",
+      {
+        title: "Trip",
+        visibility: "public",
+      },
+      null,
+    );
   });
   test("lists owned and shared collections", async () => {
     collections.findAllByOwner.mockResolvedValue([collection]);
@@ -59,9 +63,9 @@ describe("collectionService", () => {
     ).resolves.toEqual([collection]);
   });
   test("finds a collection or reports missing", async () => {
-    await expect(collectionService.getCollectionById("c1", "owner")).resolves.toEqual(
-      collection,
-    );
+    await expect(
+      collectionService.getCollectionById("c1", "owner"),
+    ).resolves.toEqual(collection);
     collections.findById.mockResolvedValue(null);
     await expect(
       collectionService.getCollectionById("missing", "owner"),
@@ -85,9 +89,9 @@ describe("collectionService", () => {
     await expect(
       collectionService.updateCollection("owner", "missing", { title: "New" }),
     ).rejects.toThrow(notFound("Collection not found"));
-    await expect(collectionService.deleteCollection("owner", "missing")).rejects.toThrow(
-      notFound("Collection not found"),
-    );
+    await expect(
+      collectionService.deleteCollection("owner", "missing"),
+    ).rejects.toThrow(notFound("Collection not found"));
     expect(collections.update).not.toHaveBeenCalled();
     expect(collections.delete).not.toHaveBeenCalled();
   });

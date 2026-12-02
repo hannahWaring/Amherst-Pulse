@@ -56,6 +56,7 @@ describe("collectionsRepository", () => {
         id: expect.any(String),
         owner_id: "u1",
         name: "Trip",
+        image_url: null,
       });
       expect(builder.select).toHaveBeenCalledWith("*");
       expect(single).toHaveBeenCalledTimes(1);

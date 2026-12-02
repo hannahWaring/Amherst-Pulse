@@ -1,4 +1,5 @@
 import { Router } from "express";
+import multer from "multer";
 
 import {
   authenticate,
@@ -20,6 +21,24 @@ import {
 // NOTE: the @openapi docstrings in this file are out of date. We need to rewrite this soon
 
 const router = Router();
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 5 * 1024 * 1024, // 5 MB
+  },
+  fileFilter: (req, file, cb) => {
+    const allowedTypes = [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+    ];
+    if (allowedTypes.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error("Unsupported image format"));
+    }
+  },
+});
 
 // Login is required on every route except the public reads:
 // GET / (list public collections) and GET /:id (a public collection; login optional).
@@ -88,7 +107,7 @@ const router = Router();
  *       500:
  *         description: "`null value in column \"<column>\" of relation \"collections\" violates not-null constraint` · `invalid input syntax for type uuid: \"<value>\"` · `insert or update on table \"collections\" violates foreign key constraint \"collections_owner_id_fkey\"`"
  */
-router.post("/", authenticate, createCollection);
+router.post("/", authenticate, upload.single("image"), createCollection);
 
 /**
  * @openapi
@@ -209,8 +228,7 @@ router.get("/:id", optionalAuthenticate, getCollection);
  *       500:
  *         description: "`invalid input syntax for type uuid: \"<id>\"` · `Cannot coerce the result to a single JSON object` (empty body)"
  */
-router.patch("/:id", authenticate, updateCollection);
-
+router.patch("/:id", authenticate, upload.single("image"), updateCollection);
 /**
  * @openapi
  * /collections/{id}:
