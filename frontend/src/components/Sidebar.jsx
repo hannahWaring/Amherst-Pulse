@@ -5,7 +5,7 @@ import { publicCollections } from '../data/publicCollections';
 const menuItems = [
     {label: 'Home', icon: House, route: "/home"},
     {label: 'Explore', icon: Compass, route: "/explore"},
-    {label: 'My Pins', icon: MapPin, route: "/pins"},
+    {label: 'My Pins', icon: MapPin, route: "/MyPins"},
     {label: 'My Collections', icon: Folder, route: "/collections"},
     {label: 'Settings', icon: Settings, route: "/settings"}
 ];
@@ -37,6 +37,21 @@ export default function Sidebar({
         return (
             <a
                 href={item.route}
+                onClick={(event) => {
+    if (
+        event.button !== 0 ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        event.altKey
+    ) {
+        return;
+    }
+
+    event.preventDefault();
+    window.history.pushState({}, '', item.route);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+}}
                 key={item.label}
                 className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium ${
                     isActive

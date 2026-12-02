@@ -21,7 +21,7 @@ const tabs = [
   { id: 'about', label: 'About', icon: Info, Content: AboutTab },
 ];
 
-export default function SettingsPage() {
+export default function SettingsPage({ session, onLoggedOut }) {
   const [activeTab, setActiveTab] = useState('account');
   const [theme, setTheme] = useState('Light');
   const [layout, setLayout] = useState('Default');
@@ -95,7 +95,10 @@ export default function SettingsPage() {
                         <h2 className="mb-4 text-xl font-bold text-[#1f2757] dark:text-white">
                           {tab.label}
                         </h2>
-                        <Content {...sharedTabProps} />
+                        <Content 
+                        {...sharedTabProps} 
+                        session={session}
+                        onLoggedOut={onLoggedOut} />
                       </div>
                     );
                   })}

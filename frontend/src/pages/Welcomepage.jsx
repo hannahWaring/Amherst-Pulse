@@ -8,13 +8,14 @@ const pins = [
   { top: "58%", left: "82%", color: "#f97316" },
 ];
 
-export default function WelcomePage({ onGetStarted }) {
+export default function WelcomePage({ onGetStarted, onAuthenticated }) {
   const [showLogin, setShowLogin] = useState(false);
   const [isSignUp, setIsSignUp] = useState(false);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const closeLogin = () => {
     setShowLogin(false);
@@ -26,15 +27,57 @@ export default function WelcomePage({ onGetStarted }) {
     setError("");
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isSubmitting) return;
+
     if (!username.trim() || !password) {
-      setError("Please enter your username and password.");
-      return;
+        setError("Please enter your username and password.");
+        return;
     }
+
+    setIsSubmitting(true);
     setError("");
-    // TODO: connect to backend /login and /signup once ready
-  };
+
+    try {
+        const apiBaseUrl =
+            import.meta.env.VITE_API_URL ?? "http://localhost:3000";
+
+        const endpoint = isSignUp ? "/auth/signup" : "/auth/login";
+
+        const response = await fetch(`${apiBaseUrl}${endpoint}`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+                username: username.trim(),
+                password,
+            }),
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            const message =
+                typeof data.error === "string"
+                    ? data.error
+                    : data.error?.message;
+
+            throw new Error(message || `Sign-in failed (${response.status}).`);
+        }
+
+        if (!data.access_token) {
+            throw new Error("The server did not return an access token.");
+        }
+
+        onAuthenticated(data);
+    } catch (err) {
+        setError(err.message || "Could not connect to the server.");
+    } finally {
+        setIsSubmitting(false);
+    }
+};
 
   return (
     <main className="relative min-h-screen overflow-hidden bg-[#f5f3ff]">
@@ -222,9 +265,12 @@ export default function WelcomePage({ onGetStarted }) {
               {/* Submit button */}
               <button
                 type="submit"
+                disabled={isSubmitting}
                 className="w-full rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 py-3 font-semibold text-white shadow-lg shadow-indigo-500/25 transition hover:from-indigo-700 hover:to-violet-700"
               >
-                {isSignUp ? "Sign Up" : "Log In"}
+                {isSubmitting
+                  ? "Please wait..."
+                  : isSignUp ? "Sign Up" : "Log In"}
               </button>
 
               {/* Toggle between log in and sign up */}
@@ -263,3 +309,4 @@ export default function WelcomePage({ onGetStarted }) {
     </main>
   );
 }
+

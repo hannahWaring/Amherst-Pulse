@@ -18,13 +18,19 @@ const accountFields = [
 const secondaryButton =
   'flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-[#30363d] dark:text-slate-200 dark:hover:bg-white/5';
 
-export default function AccountTab() {
+export default function AccountTab({session, onLoggedOut}) {
   const fileInputRef = useRef(null);
   const [photoUrl, setPhotoUrl] = useState(null);
-  const [form, setForm] = useState(mockUser);
+  const [form, setForm] = useState({
+    name: '',
+    email: '',
+    username: session?.user?.username ?? '',
+  });
   const [isSaved, setIsSaved] = useState(false);
   const [isPasswordOpen, setIsPasswordOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+const [logoutError, setLogoutError] = useState('');
 
   const handlePhotoChange = (event) => {
     const file = event.target.files?.[0];
@@ -49,6 +55,36 @@ export default function AccountTab() {
     setIsSaved(true);
   };
 
+  const handleLogout = async () => {
+    if (isLoggingOut) return;
+
+    setIsLoggingOut(true);
+    setLogoutError('');
+
+    try {
+        if (session?.access_token) {
+            const apiBaseUrl =
+                import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
+
+            const response = await fetch(`${apiBaseUrl}/auth/logout`, {
+                method: 'POST',
+                headers: {
+                    Authorization: `Bearer ${session.access_token}`,
+                },
+            });
+
+            if (!response.ok && response.status !== 401) {
+                throw new Error(`Could not log out (${response.status}).`);
+            }
+        }
+
+        onLoggedOut();
+    } catch (err) {
+        setLogoutError(err.message || 'Could not log out.');
+    } finally {
+        setIsLoggingOut(false);
+    }
+};
   return (
     <div className="flex flex-col gap-8">
       <div className="flex items-center gap-5">
@@ -108,15 +144,26 @@ export default function AccountTab() {
         </div>
       </form>
 
+      {logoutError && (
+    <p role="alert" className="text-sm text-red-600">
+        {logoutError}
+      </p>
+)}
+
       <div className="flex flex-wrap gap-3 border-t border-slate-100 pt-6 dark:border-[#30363d]">
         <button type="button" onClick={() => setIsPasswordOpen(true)} className={secondaryButton}>
           <KeyRound className="h-4 w-4" />
           Change password
         </button>
-        <button type="button" className={secondaryButton}>
-          <LogOut className="h-4 w-4" />
-          Log out
-        </button>
+        <button
+    type="button"
+    onClick={handleLogout}
+    disabled={isLoggingOut}
+    className={secondaryButton}
+>
+    <LogOut className="h-4 w-4" />
+    {isLoggingOut ? 'Logging out...' : 'Log out'}
+</button>
         <button
           type="button"
           onClick={() => setIsDeleteOpen(true)}
