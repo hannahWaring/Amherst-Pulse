@@ -21,7 +21,7 @@ export default function CreateCollection({ onClose, mode = "create", collection,
   const initialValues = useRef({
     title: collection?.title ?? "",
     description: collection?.description ?? "",
-    image: collection?.image ?? "",
+    image: collection?.image_url ?? "",
     pinKeys: collection?.pins.map((pin) => pin.key ?? `${collection.id}-${pin.id}`) ?? [],
     visibility: collection?.visibility ?? "private",
   }).current;
@@ -110,7 +110,7 @@ export default function CreateCollection({ onClose, mode = "create", collection,
       onSave?.({
         ...collection,
         ...savedCollection,
-        image: image || collection?.image || "/isometric-3d-map.png",
+        image_url: image || savedCollection.image_url || collection?.image_url || null,
       });
       setPhase(0);
       onClose();
