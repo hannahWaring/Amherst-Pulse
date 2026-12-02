@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { Card, CardActionArea, CardContent, CardMedia, Typography } from '@mui/material';
+import { Card, CardActionArea, CardContent, Typography } from '@mui/material';
 import { Search } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Sidebar from '../components/Sidebar';
 import CreatePin from '../components/pins/CreatePin';
 import CreateCollection from '../components/collections/CreateCollection';
+import CollectionImage from '../components/collections/CollectionImage';
 import { publicCollections } from '../data/publicCollections';
 
 
@@ -64,11 +65,10 @@ export default function ExplorePage() {
                       href={`/collections/${collection.id}`}
                       sx={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'stretch', justifyContent: 'flex-start' }}
                     >
-                    <CardMedia
-                      component="img"
-                      image={collection.image}
+                    <CollectionImage
+                      imageUrl={collection.image_url}
                       alt={collection.title}
-                      sx={{ height: 160, objectFit: 'cover' }}
+                      sx={{ height: 160 }}
                     />
                     <CardContent sx={{ p: 3 }}>
                       <Typography component="h2" variant="h6" sx={{ fontWeight: 700, color: '#1f2757' }}>

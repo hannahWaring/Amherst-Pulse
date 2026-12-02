@@ -22,7 +22,7 @@ export default function CreateCollection({ onClose, mode = "create", collection,
     title: collection?.title ?? "",
     rso: collection?.rso ?? "",
     description: collection?.description ?? "",
-    image: collection?.image ?? "",
+    image: collection?.image_url ?? "",
     pinKeys: collection?.pins.map((pin) => pin.key ?? `${collection.id}-${pin.id}`) ?? [],
     visibility: collection?.visibility ?? "private",
   }).current;
