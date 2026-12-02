@@ -1,3 +1,4 @@
+
 import { Router } from "express";
 
 import {
@@ -17,12 +18,9 @@ import {
   listPublic,
 } from "../controllers/collectionController.js";
 
-// NOTE: the @openapi docstrings in this file are out of date. We need to rewrite this soon
-
 const router = Router();
 
-// Login is required on every route except the public reads:
-// GET / (list public collections) and GET /:id (a public collection; login optional).
+// Authentication is required except for public collection reads.
 
 /**
  * @openapi
@@ -30,38 +28,75 @@ const router = Router();
  *   schemas:
  *     CollectionFields:
  *       type: object
+ *       additionalProperties: false
  *       properties:
- *         title: { type: string }
- *         description: { type: string, nullable: true }
- *         visibility: { type: string, enum: [private, public], default: private }
- *         viewer_can_add_pins: { type: boolean, default: false }
+ *         title:
+ *           type: string
+ *           minLength: 3
+ *           maxLength: 200
+ *           description: Collection title, validated after trimming whitespace.
+ *         description:
+ *           type: string
+ *           nullable: true
+ *         visibility:
+ *           type: string
+ *           enum: [private, public]
  *     NewCollection:
- *       type: object
- *       required: [owner_id, title]
- *       properties:
- *         owner_id: { type: string, format: uuid }
- *         title: { type: string }
- *         description: { type: string, nullable: true }
- *         visibility: { type: string, enum: [private, public], default: private }
- *         viewer_can_add_pins: { type: boolean, default: false }
+ *       allOf:
+ *         - $ref: '#/components/schemas/CollectionFields'
+ *         - type: object
+ *           required: [title, visibility]
  *     Collection:
  *       type: object
  *       properties:
- *         id: { type: string, format: uuid }
- *         owner_id: { type: string, format: uuid }
- *         title: { type: string }
- *         description: { type: string, nullable: true }
- *         visibility: { type: string, enum: [private, public], default: private }
- *         viewer_can_add_pins: { type: boolean, default: false }
+ *         id:
+ *           type: string
+ *           format: uuid
+ *         owner_id:
+ *           type: string
+ *           format: uuid
+ *         title:
+ *           type: string
+ *         description:
+ *           type: string
+ *           nullable: true
+ *         visibility:
+ *           type: string
+ *           enum: [private, public]
  *     CollectionPin:
  *       type: object
  *       properties:
- *         collection_id: { type: string, format: uuid }
- *         pin_id: { type: string, format: uuid }
- *         added_by: { type: string, format: uuid }
+ *         collection_id:
+ *           type: string
+ *           format: uuid
+ *         pin_id:
+ *           type: string
+ *           format: uuid
+ *         added_by:
+ *           type: string
+ *           format: uuid
  *   parameters:
- *     CollectionId: { in: path, name: id, required: true, schema: { type: string, format: uuid } }
- *     UserId: { in: path, name: userId, required: true, schema: { type: string, format: uuid } }
+ *     CollectionId:
+ *       in: path
+ *       name: id
+ *       required: true
+ *       schema:
+ *         type: string
+ *         format: uuid
+ *     UserId:
+ *       in: path
+ *       name: userId
+ *       required: true
+ *       schema:
+ *         type: string
+ *         format: uuid
+ *     CollectionPinId:
+ *       in: path
+ *       name: pinId
+ *       required: true
+ *       schema:
+ *         type: string
+ *         format: uuid
  */
 
 /**
@@ -69,6 +104,7 @@ const router = Router();
  * /collections:
  *   post:
  *     summary: Create a collection
+ *     description: The owner is automatically set to the authenticated user.
  *     tags: [Collections]
  *     security:
  *       - bearerAuth: []
@@ -76,17 +112,25 @@ const router = Router();
  *       required: true
  *       content:
  *         application/json:
- *           schema: { $ref: '#/components/schemas/NewCollection' }
+ *           schema:
+ *             $ref: '#/components/schemas/NewCollection'
+ *           example:
+ *             title: Favorite Campus Spots
+ *             description: My favorite places around campus
+ *             visibility: private
  *     responses:
  *       201:
- *         description: Created
+ *         description: Collection created successfully.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/Collection' }
+ *             schema:
+ *               $ref: '#/components/schemas/Collection'
+ *       400:
+ *         description: Invalid collection input, missing required fields, or unknown fields.
  *       401:
- *         description: "`Authentication required.`"
+ *         description: Authentication required.
  *       500:
- *         description: "`null value in column \"<column>\" of relation \"collections\" violates not-null constraint` · `invalid input syntax for type uuid: \"<value>\"` · `insert or update on table \"collections\" violates foreign key constraint \"collections_owner_id_fkey\"`"
+ *         description: Internal server error.
  */
 router.post("/", authenticate, createCollection);
 
@@ -94,65 +138,70 @@ router.post("/", authenticate, createCollection);
  * @openapi
  * /collections:
  *   get:
- *     summary: List all public collections (not implemented)
+ *     summary: List all public collections
+ *     description: Returns all public collections. Authentication is not required.
  *     tags: [Collections]
- *     security:
- *       - bearerAuth: []
+ *     security: []
  *     responses:
- *       401:
- *         description: "`Authentication required.`"
- *       501:
- *         description: "`Not implemented`"
+ *       200:
+ *         description: Public collections, or an empty array if none exist.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/Collection'
+ *       500:
+ *         description: Internal server error.
  */
 router.get("/", listPublic);
 
 /**
  * @openapi
- * /collections/user/{userId}:
+ * /collections/mine:
  *   get:
- *     summary: List the collections a user owns
+ *     summary: List collections owned by the authenticated user
  *     tags: [Collections]
  *     security:
  *       - bearerAuth: []
- *     parameters:
- *       - $ref: '#/components/parameters/UserId'
  *     responses:
  *       200:
- *         description: Collections (empty if none)
+ *         description: Owned collections, or an empty array.
  *         content:
  *           application/json:
  *             schema:
  *               type: array
- *               items: { $ref: '#/components/schemas/Collection' }
+ *               items:
+ *                 $ref: '#/components/schemas/Collection'
  *       401:
- *         description: "`Authentication required.`"
+ *         description: Authentication required.
  *       500:
- *         description: "`invalid input syntax for type uuid: \"<userId>\"`"
+ *         description: Internal server error.
  */
 router.get("/mine", authenticate, listMyCollections);
 
 /**
  * @openapi
- * /collections/user/{userId}/shared:
+ * /collections/shared:
  *   get:
- *     summary: List the collections shared with a user
+ *     summary: List collections shared with the authenticated user
+ *     description: Returns collections in which the authenticated user is a member.
  *     tags: [Collections]
  *     security:
  *       - bearerAuth: []
- *     parameters:
- *       - $ref: '#/components/parameters/UserId'
  *     responses:
  *       200:
- *         description: Collections (empty if none)
+ *         description: Shared collections, or an empty array.
  *         content:
  *           application/json:
  *             schema:
  *               type: array
- *               items: { $ref: '#/components/schemas/Collection' }
+ *               items:
+ *                 $ref: '#/components/schemas/Collection'
  *       401:
- *         description: "`Authentication required.`"
+ *         description: Authentication required.
  *       500:
- *         description: "`invalid input syntax for type uuid: \"<userId>\"`"
+ *         description: Internal server error.
  */
 router.get("/shared", authenticate, listSharedCollections);
 
@@ -160,24 +209,34 @@ router.get("/shared", authenticate, listSharedCollections);
  * @openapi
  * /collections/{id}:
  *   get:
- *     summary: Get a collection
+ *     summary: Get a collection by ID
+ *     description: >
+ *       Public collections are accessible without authentication.
+ *       Private collections are accessible only to their owner
+ *       or members. Any supplied bearer token must be valid.
  *     tags: [Collections]
  *     security:
+ *       - {}
  *       - bearerAuth: []
  *     parameters:
  *       - $ref: '#/components/parameters/CollectionId'
  *     responses:
  *       200:
- *         description: The collection
+ *         description: Collection retrieved successfully.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/Collection' }
+ *             schema:
+ *               $ref: '#/components/schemas/Collection'
+ *       400:
+ *         description: Invalid collection ID.
  *       401:
- *         description: "`Authentication required.`"
+ *         description: Authentication required for private collections, or invalid token.
+ *       403:
+ *         description: You do not have access to this collection.
  *       404:
- *         description: "`Collection not found`"
+ *         description: Collection not found.
  *       500:
- *         description: "`invalid input syntax for type uuid: \"<id>\"`"
+ *         description: Internal server error.
  */
 router.get("/:id", optionalAuthenticate, getCollection);
 
@@ -186,6 +245,7 @@ router.get("/:id", optionalAuthenticate, getCollection);
  * /collections/{id}:
  *   patch:
  *     summary: Update a collection
+ *     description: Only the owner can update the collection's title, description, or visibility.
  *     tags: [Collections]
  *     security:
  *       - bearerAuth: []
@@ -195,19 +255,28 @@ router.get("/:id", optionalAuthenticate, getCollection);
  *       required: true
  *       content:
  *         application/json:
- *           schema: { $ref: '#/components/schemas/CollectionFields' }
+ *           schema:
+ *             $ref: '#/components/schemas/CollectionFields'
+ *           example:
+ *             title: Updated Campus Spots
+ *             visibility: public
  *     responses:
  *       200:
- *         description: The updated collection
+ *         description: Collection updated successfully.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/Collection' }
+ *             schema:
+ *               $ref: '#/components/schemas/Collection'
+ *       400:
+ *         description: Invalid collection ID or collection input.
  *       401:
- *         description: "`Authentication required.`"
+ *         description: Authentication required.
+ *       403:
+ *         description: Only the owner of this collection can do this.
  *       404:
- *         description: "`Collection not found`"
+ *         description: Collection not found.
  *       500:
- *         description: "`invalid input syntax for type uuid: \"<id>\"` · `Cannot coerce the result to a single JSON object` (empty body)"
+ *         description: Internal server error.
  */
 router.patch("/:id", authenticate, updateCollection);
 
@@ -216,6 +285,7 @@ router.patch("/:id", authenticate, updateCollection);
  * /collections/{id}:
  *   delete:
  *     summary: Delete a collection
+ *     description: Only the owner can delete a collection.
  *     tags: [Collections]
  *     security:
  *       - bearerAuth: []
@@ -223,13 +293,17 @@ router.patch("/:id", authenticate, updateCollection);
  *       - $ref: '#/components/parameters/CollectionId'
  *     responses:
  *       204:
- *         description: Deleted
+ *         description: Collection deleted successfully. No response body.
+ *       400:
+ *         description: Invalid collection ID.
  *       401:
- *         description: "`Authentication required.`"
+ *         description: Authentication required.
+ *       403:
+ *         description: Only the owner of this collection can do this.
  *       404:
- *         description: "`Collection not found`"
+ *         description: Collection not found.
  *       500:
- *         description: "`invalid input syntax for type uuid: \"<id>\"`"
+ *         description: Internal server error.
  */
 router.delete("/:id", authenticate, deleteCollection);
 
@@ -237,7 +311,10 @@ router.delete("/:id", authenticate, deleteCollection);
  * @openapi
  * /collections/{id}/addPin:
  *   post:
- *     summary: Add a pin to a collection (user_id must be the owner or a collaborator)
+ *     summary: Add a pin to a collection
+ *     description: >
+ *       Only the owner or a member with the collaborator role
+ *       can add pins. The user ID is obtained from authentication.
  *     tags: [Collections]
  *     security:
  *       - bearerAuth: []
@@ -249,26 +326,30 @@ router.delete("/:id", authenticate, deleteCollection);
  *         application/json:
  *           schema:
  *             type: object
- *             required: [pin_id, user_id]
+ *             required: [pin_id]
  *             properties:
- *               pin_id: { type: string, format: uuid }
- *               user_id: { type: string, format: uuid }
+ *               pin_id:
+ *                 type: string
+ *                 format: uuid
  *     responses:
  *       201:
- *         description: Added
+ *         description: Pin added successfully.
  *         content:
  *           application/json:
- *             schema: { $ref: '#/components/schemas/CollectionPin' }
+ *             schema:
+ *               $ref: '#/components/schemas/CollectionPin'
+ *       400:
+ *         description: Invalid collection ID or pin ID.
  *       401:
- *         description: "`Authentication required.`"
+ *         description: Authentication required.
  *       403:
- *         description: "`Only the owner or an editor of this collection can do this`"
+ *         description: Only the owner or a collaborator can add pins.
  *       404:
- *         description: "`Collection not found` · `Pin not found`"
+ *         description: Collection or pin not found.
  *       409:
- *         description: "`Pin is already in this collection`"
+ *         description: Pin is already in this collection.
  *       500:
- *         description: "`invalid input syntax for type uuid: \"<value>\"`"
+ *         description: Internal server error.
  */
 router.post("/:id/addPin", authenticate, addPin);
 
@@ -276,37 +357,35 @@ router.post("/:id/addPin", authenticate, addPin);
  * @openapi
  * /collections/{id}/deletePin/{pinId}:
  *   delete:
- *     summary: Remove a pin from a collection (user_id must be the owner or a collaborator)
+ *     summary: Remove a pin from a collection
+ *     description: >
+ *       Only the owner or a member with the collaborator role
+ *       can remove pins. This removes the association with the
+ *       collection without deleting the pin itself.
  *     tags: [Collections]
  *     security:
  *       - bearerAuth: []
  *     parameters:
  *       - $ref: '#/components/parameters/CollectionId'
- *       - { in: path, name: pinId, required: true, schema: { type: string, format: uuid } }
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             required: [user_id]
- *             properties:
- *               user_id: { type: string, format: uuid }
+ *       - $ref: '#/components/parameters/CollectionPinId'
  *     responses:
  *       204:
- *         description: Removed
+ *         description: Pin removed successfully. No response body.
+ *       400:
+ *         description: Invalid collection ID or pin ID.
  *       401:
- *         description: "`Authentication required.`"
+ *         description: Authentication required.
  *       403:
- *         description: "`Only the owner or an editor of this collection can do this`"
+ *         description: Only the owner or a collaborator can remove pins.
  *       404:
- *         description: "`Collection not found` · `Pin is not in this collection`"
+ *         description: Collection not found or pin is not in this collection.
  *       500:
- *         description: "`invalid input syntax for type uuid: \"<value>\"`"
+ *         description: Internal server error.
  */
 router.delete("/:id/deletePin/:pinId", authenticate, removePin);
 
-// Member routes (list, add, change role, remove): /collections/:id/members
+// Member management routes require authentication.
+// Individual member operations are defined in collectionMemberRoute.ts.
 router.use("/:id/members", authenticate, collectionMemberRouter);
 
 export default router;
