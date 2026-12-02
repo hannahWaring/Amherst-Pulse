@@ -12,7 +12,7 @@ export default function DefaultPage({
     accessToken,
     apiBaseUrl
 }) {
->>>>>>> e12f2ca (Endpoints for pins (frontend))
+
     // set const variables to turn on create pin
     const [isCreatePinOpen, setIsCreatePinOpen] = useState(false);
     const [isCreateCollectionOpen, setIsCreateCollectionOpen] = useState(false);
@@ -20,6 +20,7 @@ export default function DefaultPage({
         () => publicCollections.map((collection) => collection.id)
     );
     const [selectedRso, setSelectedRso] = useState('');
+    const [pinsVersion, setPinsVersion] = useState(0);
 
     const visiblePins = publicCollections
         .filter((collection) => selectedCollectionIds.includes(collection.id))
@@ -75,7 +76,9 @@ export default function DefaultPage({
         throw new Error(`Could not create pin (${response.status}).`);
     }
 
-    return response.json();
+    const createdPin = await response.json();
+    setPinsVersion((current) => current + 1);
+    return createdPin;
 }
 
 
@@ -101,9 +104,10 @@ export default function DefaultPage({
 
                 {isMyPinOpen
                 ? <MyPins
-                    accessToken={accessToken}
-                    apiBaseUrl={apiBaseUrl}
-                />
+    accessToken={accessToken}
+    apiBaseUrl={apiBaseUrl}
+    pinsVersion={pinsVersion}
+/>
                 : <MapGGAPI pins={visiblePins} />}
            </div>
 

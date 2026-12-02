@@ -9,6 +9,7 @@ import CollectionPage from './pages/CollectionPage';
 export default function App() {
     const [isStarted, setIsStarted] = useState(false);
     const [path, setPath] = useState(window.location.pathname);
+    // session to manage user auth
     const [session, setSession] = useState(null);
 
     useEffect(() => {
@@ -36,7 +37,17 @@ export default function App() {
     }
 
     if (path === '/collections') return <ViewCollections />;
-    if (path === '/settings') return <SettingsPage />;
+    if (path === '/settings') return (
+    <SettingsPage
+        session={session}
+        onLoggedOut={() => {
+            setSession(null);
+            setIsStarted(false);
+            window.history.replaceState({}, '', '/');
+            setPath('/');
+        }}
+    />
+);
     if (path === '/explore') return <ExplorePage />;
 
     const collectionMatch = path.match(/^\/collections\/(\d+)$/);
@@ -49,5 +60,11 @@ export default function App() {
         );
     }
 
-    return <DefaultPage />;
+    return (
+    <DefaultPage
+        isMyPinOpen={path === '/MyPins'}
+        accessToken={session?.access_token}
+        apiBaseUrl={import.meta.env.VITE_API_URL ?? 'http://localhost:3000'}
+    />
+);
 }

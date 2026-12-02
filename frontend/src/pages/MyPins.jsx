@@ -56,7 +56,9 @@
 
             // apiBaseUrl is the base URL for the API
             // accessToken used for auth
-  export default function MyPins({accessToken, apiBaseUrl}) {
+  export default function MyPins({
+    accessToken, apiBaseUrl, pinsVersion
+}) {
     const [search, setSearch] = useState('');
     const [editingPin, setEditingPin] = useState(null);
     const [pins, setPins] = useState([]);
@@ -146,7 +148,7 @@ try {
     loadPins();
 
     return () => controller.abort();
-}, [apiBaseUrl, accessToken]);
+}, [apiBaseUrl, accessToken, pinsVersion]);
 
 // savepin function (for update pin) -> using PATCH /pinID
     async function savePin(updatedPin) {
