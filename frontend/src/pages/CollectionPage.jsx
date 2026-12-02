@@ -1,11 +1,12 @@
 import React, { useContext, useEffect, useState } from 'react';
-import { Card, CardContent, CardMedia, Typography } from '@mui/material';
+import { Card, CardContent, Typography } from '@mui/material';
 import { ArrowLeft, MapPin, Pencil } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Sidebar from '../components/Sidebar';
 import MapGGAPI from '../components/map_gg_api';
 import CreatePin from '../components/pins/CreatePin';
 import CreateCollection from '../components/collections/CreateCollection';
+import CollectionImage from '../components/collections/CollectionImage';
 import { publicCollections } from '../data/publicCollections';
 import { LayoutContext, rowSpacing, stackSpacing } from '../components/settings/LayoutContext';
 import { apiJson, apiPublicJson, readAuthSession } from '../api';
@@ -51,7 +52,6 @@ export default function CollectionPage({ collectionId }) {
         if (isCurrent) {
           setCollection({
             ...collectionData,
-            image: '/isometric-3d-map.png',
             pins: pins.map(toCollectionPin),
           });
         }
@@ -116,11 +116,10 @@ export default function CollectionPage({ collectionId }) {
                 <Card
                   sx={{ mt: 3, display: 'flex', flexDirection: { xs: 'column', xl: 'row' }, borderRadius: 3 }}
                 >
-                  <CardMedia
-                    component="img"
-                    image={collection.image}
+                  <CollectionImage
+                    imageUrl={collection.image_url}
                     alt={collection.title}
-                    sx={{ width: { xs: '100%', xl: 240 }, height: { xs: 180, xl: 'auto' }, objectFit: 'cover' }}
+                    sx={{ width: { xs: '100%', xl: 240 }, height: { xs: 180, xl: 'auto' } }}
                   />
                   <CardContent sx={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', p: 3, flex: 1 }}>
                     <div className="flex items-start justify-between gap-3">

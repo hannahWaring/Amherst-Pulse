@@ -1,9 +1,10 @@
 import React, { useContext, useEffect, useState } from 'react';
-import { Card, CardContent, CardMedia, Typography } from '@mui/material';
+import { Card, CardContent, Typography } from '@mui/material';
 import Navbar from '../components/Navbar';
 import Sidebar from '../components/Sidebar';
 import CreatePin from '../components/pins/CreatePin';
 import CreateCollection from '../components/collections/CreateCollection';
+import CollectionImage from '../components/collections/CollectionImage';
 import { LayoutContext, stackSpacing } from '../components/settings/LayoutContext';
 import { apiJson, readAuthSession } from '../api';
 
@@ -83,9 +84,8 @@ export default function ViewCollections() {
                   href={`/collections/${collection.id}?from=collections`}
                   sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, borderRadius: 3 }}
                 >
-                  <CardMedia
-                    component="img"
-                    image="/isometric-3d-map.png"
+                  <CollectionImage
+                    imageUrl={collection.image_url}
                     alt={collection.title}
                     sx={{ width: { xs: '100%', sm: 200 }, height: { xs: 180, sm: 160 }, objectFit: 'cover' }}
                   />
