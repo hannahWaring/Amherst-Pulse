@@ -12,8 +12,8 @@ const repository = {
 };
 
 const collectionsRepository = {
-  findById: jest.fn(),
-  canUserModifyCollection: jest.fn(),
+  findById: jest.fn<Fn>(),
+  canUserModifyCollection: jest.fn<Fn>(),
 };
 
 jest.unstable_mockModule("../../src/repositories/pinRepository.js", () => ({
@@ -50,6 +50,13 @@ describe("pinsService", () => {
   });
 
   test("lists pins in a collection, including empty collections", async () => {
+    // getPinsByCollection now loads the collection first and checks visibility
+    collectionsRepository.findById.mockImplementation(async (id: string) => ({
+      id,
+      owner_id: "owner",
+      visibility: "public",
+    }));
+
     repository.findAllByCollection
       .mockResolvedValueOnce([pin])
       .mockResolvedValueOnce([]);

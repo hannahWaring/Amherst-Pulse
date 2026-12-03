@@ -9,6 +9,7 @@ import {
   validateUpdatePin,
 } from "../validators/pinValidator.js";
 import { collectionsRepository } from "../repositories/collectionRepository.js";
+import { collectionService } from "./collectionService.js";
 
 function isPinExpired(pin: {
 ends_at: string | null;
@@ -106,7 +107,9 @@ async createPin(
 },
 
 
-  async getPinsByCollection(collectionId: string) {
+  // Same access rule as getting the collection itself: public for anyone, private for the owner or a member
+  async getPinsByCollection(collectionId: string, userId?: string) {
+    await collectionService.getCollectionById(collectionId, userId);
     const pins = await pinsRepository.findAllByCollection(collectionId);
     return pins.map(addPinStatus);
   },

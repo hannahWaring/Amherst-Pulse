@@ -31,7 +31,7 @@ export async function createPin(
   }
 }
 
-// Get all pins in a collection
+// Get all pins in a collection (login optional: public collections can be read anonymously)
 export async function listPins(
   req: Request,
   res: Response,
@@ -45,7 +45,10 @@ export async function listPins(
       return;
     }
 
-    const pins = await pinsService.getPinsByCollection(collectionId);
+    const pins = await pinsService.getPinsByCollection(
+      collectionId,
+      req.user?.id,
+    );
 
     res.status(200).json(pins);
   } catch (error) {
