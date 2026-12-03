@@ -1,5 +1,8 @@
 import { Router } from "express";
-import { authenticate } from "../middleware/authenticate.js";
+import {
+  authenticate,
+  optionalAuthenticate,
+} from "../middleware/authenticate.js";
 import {
   createPin,
   listPins,
@@ -20,8 +23,8 @@ const upload = multer({
   },
 });
 
-// Authenticate requests before reaching any pin controller.
-router.use(authenticate);
+// Authentication is set per route: listing a collection's pins uses optional
+// authentication (public collections need no login); every other pin route requires it.
 
 /**
  * @openapi
@@ -92,7 +95,7 @@ router.use(authenticate);
  *       401:
  *         description: "`Authentication required.`"
  */
-router.post("/", upload.single("image"), createPin);
+router.post("/", authenticate, upload.single("image"), createPin);
 /**
  * @openapi
  * /pins/collection/{collectionId}:
@@ -116,9 +119,9 @@ router.post("/", upload.single("image"), createPin);
  *       401:
  *         description: "`Authentication required.`"
  */
-router.get("/collection/:collectionId", listPins);
+router.get("/collection/:collectionId", optionalAuthenticate, listPins);
 
-router.get("/mine", listMyPins);
+router.get("/mine", authenticate, listMyPins);
 
 /**
  * @openapi
@@ -136,7 +139,7 @@ router.get("/mine", listMyPins);
  *       501:
  *         description: "`Not implemented`"
  */
-router.get("/user/:userId", listPublicPinsByUser);
+router.get("/user/:userId", authenticate, listPublicPinsByUser);
 
 /**
  * @openapi
@@ -161,7 +164,7 @@ router.get("/user/:userId", listPublicPinsByUser);
  *       404:
  *         description: "`Pin not found`"
  */
-router.get("/:id", getPin);
+router.get("/:id", authenticate, getPin);
 
 /**
  * @openapi
@@ -193,7 +196,7 @@ router.get("/:id", getPin);
  *       404:
  *         description: "`Pin not found` · `Not found` (empty body)"
  */
-router.patch("/:id", upload.single("image"), updatePin);
+router.patch("/:id", authenticate, upload.single("image"), updatePin);
 /**
  * @openapi
  * /pins/{id}:
@@ -216,6 +219,6 @@ router.patch("/:id", upload.single("image"), updatePin);
  *       404:
  *         description: "`Pin not found`"
  */
-router.delete("/:id", deletePin);
+router.delete("/:id", authenticate, deletePin);
 
 export default router;
