@@ -1,6 +1,9 @@
 
 import { Router } from "express";
-import { authenticate } from "../middleware/authenticate.js";
+import {
+  authenticate,
+  optionalAuthenticate,
+} from "../middleware/authenticate.js";
 import {
   createPin,
   listPins,
@@ -10,11 +13,19 @@ import {
   deletePin,
   listMyPins
 } from "../controllers/pinController.js";
+import multer from "multer";
+
 
 const router = Router();
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 5 * 1024 * 1024, // 5MB
+  },
+});
 
-// Authenticate requests before reaching any pin controller.
-router.use(authenticate);
+// Authentication is set per route: listing a collection's pins uses optional
+// authentication (public collections need no login); every other pin route requires it.
 
 /**
  * @openapi
@@ -175,8 +186,7 @@ router.use(authenticate);
  *       500:
  *         description: Internal server error.
  */
-router.post("/", createPin);
-
+router.post("/", authenticate, upload.single("image"), createPin);
 /**
  * @openapi
  * /pins/collection/{collectionId}:
@@ -206,7 +216,7 @@ router.post("/", createPin);
  *       500:
  *         description: Internal server error.
  */
-router.get("/collection/:collectionId", listPins);
+router.get("/collection/:collectionId", optionalAuthenticate, listPins);
 
 /**
  * @openapi
@@ -257,7 +267,7 @@ router.get("/mine", listMyPins);
  *       500:
  *         description: Internal server error.
  */
-router.get("/user/:userId", listPublicPinsByUser);
+router.get("/user/:userId", authenticate, listPublicPinsByUser);
 
 /**
  * @openapi
@@ -288,7 +298,7 @@ router.get("/user/:userId", listPublicPinsByUser);
  *       500:
  *         description: Internal server error.
  */
-router.get("/:id", getPin);
+router.get("/:id", authenticate, getPin);
 
 /**
  * @openapi
@@ -334,8 +344,7 @@ router.get("/:id", getPin);
  *       500:
  *         description: Internal server error.
  */
-router.patch("/:id", updatePin);
-
+router.patch("/:id", authenticate, upload.single("image"), updatePin);
 /**
  * @openapi
  * /pins/{id}:
@@ -365,6 +374,6 @@ router.patch("/:id", updatePin);
  *       500:
  *         description: Internal server error.
  */
-router.delete("/:id", deletePin);
+router.delete("/:id", authenticate, deletePin);
 
 export default router;

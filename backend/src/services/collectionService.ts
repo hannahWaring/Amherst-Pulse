@@ -1,5 +1,5 @@
-//this is just a basic structure (same as pinService)
-//does not authenticate if the one who wants to edit is the authorized
+import { supabaseAdmin } from "../lib/supabase.js";
+import crypto from "node:crypto";
 import {
   conflict,
   forbidden,
@@ -21,6 +21,40 @@ import type {
 // Editors are members with the "collaborator" role (the database only allows "collaborator" or "viewer")
 const EDITOR_ROLE = "collaborator";
 
+const COLLECTION_BUCKET = "collection-images";
+
+async function uploadCollectionImage(file: Express.Multer.File) {
+  const filePath = `collections/${crypto.randomUUID()}`;
+
+const { data, error } = await supabaseAdmin.storage
+  .from(COLLECTION_BUCKET)
+  .upload(filePath, file.buffer, {
+    contentType: file.mimetype,
+  });
+
+if (error) throw error;
+
+const { data: urlData } = supabaseAdmin.storage
+  .from(COLLECTION_BUCKET)
+  .getPublicUrl(filePath);
+
+return {
+  path: data.path,
+  url: urlData.publicUrl,
+};
+}
+
+function getStoragePath(imageUrl: string): string | null {
+  const marker = `/storage/v1/object/public/${COLLECTION_BUCKET}/`;
+  const index = imageUrl.indexOf(marker);
+
+  if (index === -1) return null;
+
+  return decodeURIComponent(
+    imageUrl.slice(index + marker.length),
+  );
+}
+
 // Owner or editor of the collection
 async function canEditPins(
   collection: Collection,
@@ -38,9 +72,28 @@ async function canEditPins(
 
 export const collectionService = {
   // create a new collection
-  async createCollection(ownerId: string, input: CreateCollectionInput) {
+  async createCollection(
+    ownerId: string,
+    input: CreateCollectionInput,
+    file?: Express.Multer.File,
+  ) {
     validateCreateCollection(input);
-    return await collectionsRepository.create(ownerId, input);
+
+    const uploadedImage = file
+      ? await uploadCollectionImage(file)
+      : null;
+
+    try {
+      return await collectionsRepository.create(ownerId,input,uploadedImage?.url ?? null,);
+    } catch (error) {
+      // If database creation fails, clean up the uploaded image.
+      if (uploadedImage) {
+        await supabaseAdmin.storage
+          .from(COLLECTION_BUCKET)
+          .remove([uploadedImage.path]);
+      }
+      throw error;
+    }
   },
 
   // get collections made by user
@@ -80,24 +133,65 @@ export const collectionService = {
     return collection;
   },
 
-  // update a collection (owner only)
-  async updateCollection(
-    userId: string,
-    id: string,
-    input: UpdateCollectionInput,
-  ) {
-    validateUpdateCollection(input);
-    const existingCollection = await collectionsRepository.findById(id);
-    if (!existingCollection) {
-      throw notFound("Collection not found");
-    }
-    if (existingCollection.owner_id !== userId) {
-      throw forbidden("Only the owner of this collection can do this");
-    }
-    return await collectionsRepository.update(id, input);
-  },
+  // update a collection
+async updateCollection(
+  userId: string,
+  id: string,
+  input: UpdateCollectionInput,
+  file?: Express.Multer.File,
+) {
+  validateUpdateCollection(input);
 
-  // delete a collection (owner only)
+  const existingCollection = await collectionsRepository.findById(id);
+
+  if (!existingCollection) {
+    throw notFound("Collection not found");
+  }
+
+  if (existingCollection.owner_id !== userId) {
+    throw forbidden("Only the owner of this collection can do this");
+  }
+
+  // Upload a new image only if the user provided one.
+  const uploadedImage = file
+    ? await uploadCollectionImage(file)
+    : null;
+
+  const updatedData = {
+    ...input,
+    image_url: uploadedImage?.url ?? existingCollection.image_url,
+  };
+
+  try {
+    const updatedCollection = await collectionsRepository.update(
+      id,
+      updatedData,
+    );
+
+    // Remove the old image only after the database update succeeds.
+    if (uploadedImage && existingCollection.image_url) {
+      const oldPath = getStoragePath(existingCollection.image_url);
+
+      if (oldPath) {
+        await supabaseAdmin.storage
+          .from(COLLECTION_BUCKET)
+          .remove([oldPath]);
+      }
+    }
+
+    return updatedCollection;
+  } catch (error) {
+    // Clean up the newly uploaded image if the database update fails.
+    if (uploadedImage) {
+      await supabaseAdmin.storage
+        .from(COLLECTION_BUCKET)
+        .remove([uploadedImage.path]);
+    }
+
+    throw error;
+  }
+},
+  // delete a collection
   async deleteCollection(userId: string, id: string) {
     const existingCollection = await collectionsRepository.findById(id);
     if (!existingCollection) {

@@ -1,5 +1,6 @@
 
 import { Router } from "express";
+import multer from "multer";
 
 import {
   authenticate,
@@ -19,6 +20,24 @@ import {
 } from "../controllers/collectionController.js";
 
 const router = Router();
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 5 * 1024 * 1024, // 5 MB
+  },
+  fileFilter: (req, file, cb) => {
+    const allowedTypes = [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+    ];
+    if (allowedTypes.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error("Unsupported image format"));
+    }
+  },
+});
 
 // Authentication is required except for public collection reads.
 
@@ -132,7 +151,7 @@ const router = Router();
  *       500:
  *         description: Internal server error.
  */
-router.post("/", authenticate, createCollection);
+router.post("/", authenticate, upload.single("image"), createCollection);
 
 /**
  * @openapi
@@ -278,8 +297,7 @@ router.get("/:id", optionalAuthenticate, getCollection);
  *       500:
  *         description: Internal server error.
  */
-router.patch("/:id", authenticate, updateCollection);
-
+router.patch("/:id", authenticate, upload.single("image"), updateCollection);
 /**
  * @openapi
  * /collections/{id}:
