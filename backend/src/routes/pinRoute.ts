@@ -243,7 +243,7 @@ router.get("/collection/:collectionId", optionalAuthenticate, listPins);
  *       500:
  *         description: Internal server error.
  */
-router.get("/mine", listMyPins);
+router.get("/mine", authenticate, listMyPins);
 
 /**
  * @openapi
