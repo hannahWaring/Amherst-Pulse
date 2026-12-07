@@ -24,14 +24,14 @@ export async function createPin(
     const user = req.user!;
     // req.body is undefined in Express 5 when no JSON body was sent.
     const body = req.body ?? {};
-    const pin = await pinsService.createPin(user.id, body);
+    const pin = await pinsService.createPin(user.id, body, req.file);
     res.status(201).json(pin);
   } catch (error) {
     next(error);
   }
 }
 
-// Get all pins in a collection
+// Get all pins in a collection (login optional: public collections can be read anonymously)
 export async function listPins(
   req: Request,
   res: Response,
@@ -45,7 +45,10 @@ export async function listPins(
       return;
     }
 
-    const pins = await pinsService.getPinsByCollection(collectionId);
+    const pins = await pinsService.getPinsByCollection(
+      collectionId,
+      req.user?.id,
+    );
 
     res.status(200).json(pins);
   } catch (error) {
@@ -105,7 +108,7 @@ export async function updatePin(
 
     // req.body is undefined in Express 5 when no JSON body was sent.
     const body = req.body ?? {};
-    const pin = await pinsService.updatePin(user.id, id, body);
+    const pin = await pinsService.updatePin(user.id, id, body,req.file);
 
     res.status(200).json(pin);
   } catch (error) {

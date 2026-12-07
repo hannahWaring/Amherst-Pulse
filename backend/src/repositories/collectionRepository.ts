@@ -11,23 +11,25 @@ const TABLE = "collections";
 
 // create a new collection
 export const collectionsRepository = {
-  async create(
-    ownerId: string,
-    input: CreateCollectionInput,
-  ): Promise<Collection> {
-    const { data, error } = await supabaseAdmin
-      .from(TABLE)
-      .insert({
-        ...input,
-        id: randomUUID(),
-        owner_id: ownerId,
-      })
-      .select("*")
-      .single();
+ async create(
+  ownerId: string,
+  input: CreateCollectionInput,
+  imageUrl: string | null = null,
+): Promise<Collection> {
+  const { data, error } = await supabaseAdmin
+    .from(TABLE)
+    .insert({
+      ...input,
+      id: randomUUID(),
+      owner_id: ownerId,
+      image_url: imageUrl,
+    })
+    .select("*")
+    .single();
 
-    if (error) throw error;
-    return data as Collection;
-  },
+  if (error) throw error;
+  return data as Collection;
+},
 
   // Get all collections owned by a user
   async findAllByOwner(ownerId: string): Promise<Collection[]> {
@@ -35,6 +37,16 @@ export const collectionsRepository = {
       .from(TABLE)
       .select("*")
       .eq("owner_id", ownerId);
+    if (error) throw error;
+    return (data ?? []) as Collection[];
+  },
+
+  // Get all public collections
+  async findAllPublic(): Promise<Collection[]> {
+    const { data, error } = await supabaseAdmin
+      .from(TABLE)
+      .select("*")
+      .eq("visibility", "public");
     if (error) throw error;
     return (data ?? []) as Collection[];
   },
@@ -67,16 +79,19 @@ export const collectionsRepository = {
   },
 
   // update a collection- change any one of the collection fields
-  async update(id: string, input: UpdateCollectionInput): Promise<Collection> {
-    const { data, error } = await supabaseAdmin
-      .from(TABLE)
-      .update(input)
-      .eq("id", id)
-      .select("*")
-      .single();
-    if (error) throw error;
-    return data as Collection;
-  },
+async update(
+  id: string,
+  input: UpdateCollectionInput & { image_url?: string | null },
+): Promise<Collection> {
+  const { data, error } = await supabaseAdmin
+    .from(TABLE)
+    .update(input)
+    .eq("id", id)
+    .select("*")
+    .single();
+  if (error) throw error;
+  return data as Collection;
+},
 
   // delete a collection
   async delete(id: string): Promise<void> {

@@ -40,7 +40,12 @@ describe("pinsRepository", () => {
   describe("create", () => {
     test("inserts with a generated id and creator, returns the pin", async () => {
       const input = { title: "Coffee spot" } as any;
-      const row = { id: "p1", creator_id: "u1", title: "Coffee spot" };
+      const row = {
+        id: "p1",
+        creator_id: "u1",
+        title: "Coffee spot",
+        image_url: null,
+      };
       single.mockResolvedValue({ data: row, error: null });
 
       await expect(pinsRepository.create("u1", input)).resolves.toEqual(row);
@@ -50,6 +55,7 @@ describe("pinsRepository", () => {
         id: expect.any(String),
         creator_id: "u1",
         title: "Coffee spot",
+        image_url: null,
       });
       expect(builder.select).toHaveBeenCalledWith("*");
       expect(single).toHaveBeenCalledTimes(1);
