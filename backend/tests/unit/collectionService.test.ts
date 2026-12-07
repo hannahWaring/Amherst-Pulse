@@ -43,10 +43,14 @@ describe("collectionService", () => {
         visibility: "public",
       } as any),
     ).resolves.toEqual(collection);
-    expect(collections.create).toHaveBeenCalledWith("owner", {
-      title: "Trip",
-      visibility: "public",
-    });
+    expect(collections.create).toHaveBeenCalledWith(
+      "owner",
+      {
+        title: "Trip",
+        visibility: "public",
+      },
+      null,
+    );
   });
   test("lists owned and shared collections", async () => {
     collections.findAllByOwner.mockResolvedValue([collection]);
@@ -59,35 +63,35 @@ describe("collectionService", () => {
     ).resolves.toEqual([collection]);
   });
   test("finds a collection or reports missing", async () => {
-    await expect(collectionService.getCollectionById("c1")).resolves.toEqual(
-      collection,
-    );
+    await expect(
+      collectionService.getCollectionById("c1", "owner"),
+    ).resolves.toEqual(collection);
     collections.findById.mockResolvedValue(null);
     await expect(
-      collectionService.getCollectionById("missing"),
+      collectionService.getCollectionById("missing", "owner"),
     ).rejects.toThrow(notFound("Collection not found"));
   });
   test("updates an existing collection", async () => {
     collections.update.mockResolvedValue({ ...collection, title: "New" });
     await expect(
-      collectionService.updateCollection("c1", { title: "New" }),
+      collectionService.updateCollection("owner", "c1", { title: "New" }),
     ).resolves.toMatchObject({ title: "New" });
     expect(collections.update).toHaveBeenCalledWith("c1", { title: "New" });
   });
   test("deletes an existing collection", async () => {
     await expect(
-      collectionService.deleteCollection("c1"),
+      collectionService.deleteCollection("owner", "c1"),
     ).resolves.toBeUndefined();
     expect(collections.delete).toHaveBeenCalledWith("c1");
   });
   test("rejects updating or deleting a nonexistent collection", async () => {
     collections.findById.mockResolvedValue(null);
     await expect(
-      collectionService.updateCollection("missing", { title: "New" }),
+      collectionService.updateCollection("owner", "missing", { title: "New" }),
     ).rejects.toThrow(notFound("Collection not found"));
-    await expect(collectionService.deleteCollection("missing")).rejects.toThrow(
-      notFound("Collection not found"),
-    );
+    await expect(
+      collectionService.deleteCollection("owner", "missing"),
+    ).rejects.toThrow(notFound("Collection not found"));
     expect(collections.update).not.toHaveBeenCalled();
     expect(collections.delete).not.toHaveBeenCalled();
   });

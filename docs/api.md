@@ -11,25 +11,28 @@ Errors are `{ "error": { "code", "message" } }`, except collection routes, which
 | --- | --- | --- |
 | POST | [/pins](#postpins) | Create a pin |
 | GET | [/pins/collection/{collectionId}](#getpinscollectioncollectionid) | List the pins in a collection |
+| GET | [/pins/mine](#getpinsmine) | List pins created by the authenticated user |
 | GET | [/pins/user/{userId}](#getpinsuseruserid) | List a user's public pins (not implemented) |
-| GET | [/pins/{id}](#getpinsid) | Get a pin |
-| PATCH | [/pins/{id}](#patchpinsid) | Update a pin (creator only) |
-| DELETE | [/pins/{id}](#deletepinsid) | Delete a pin (creator only) |
+| GET | [/pins/{id}](#getpinsid) | Get a pin by ID |
+| PATCH | [/pins/{id}](#patchpinsid) | Update a pin |
+| DELETE | [/pins/{id}](#deletepinsid) | Delete a pin |
 | POST | [/collections](#postcollections) | Create a collection |
-| GET | [/collections](#getcollections) | List all public collections (not implemented) |
-| GET | [/collections/user/{userId}](#getcollectionsuseruserid) | List the collections a user owns |
-| GET | [/collections/user/{userId}/shared](#getcollectionsuseruseridshared) | List the collections shared with a user |
-| GET | [/collections/{id}](#getcollectionsid) | Get a collection |
+| GET | [/collections](#getcollections) | List all public collections |
+| GET | [/collections/mine](#getcollectionsmine) | List collections owned by the authenticated user |
+| GET | [/collections/shared](#getcollectionsshared) | List collections shared with the authenticated user |
+| GET | [/collections/{id}](#getcollectionsid) | Get a collection by ID |
 | PATCH | [/collections/{id}](#patchcollectionsid) | Update a collection |
 | DELETE | [/collections/{id}](#deletecollectionsid) | Delete a collection |
-| POST | [/collections/{id}/addPin](#postcollectionsidaddpin) | Add a pin to a collection (user_id must be the owner or a collaborator) |
-| DELETE | [/collections/{id}/deletePin/{pinId}](#deletecollectionsiddeletepinpinid) | Remove a pin from a collection (user_id must be the owner or a collaborator) |
-| POST | [/collections/{id}/share](#postcollectionsidshare) | Share a collection with a user (not implemented) |
-| DELETE | [/collections/{id}/revoke](#deletecollectionsidrevoke) | Revoke a user's access to a collection (not implemented) |
+| POST | [/collections/{id}/addPin](#postcollectionsidaddpin) | Add a pin to a collection |
+| DELETE | [/collections/{id}/deletePin/{pinId}](#deletecollectionsiddeletepinpinid) | Remove a pin from a collection |
+| GET | [/collections/{id}/members](#getcollectionsidmembers) | List the members of a collection |
+| POST | [/collections/{id}/members](#postcollectionsidmembers) | Add a member to a collection |
+| PATCH | [/collections/{id}/members/{userId}](#patchcollectionsidmembersuserid) | Update a collection member's role |
+| DELETE | [/collections/{id}/members/{userId}](#deletecollectionsidmembersuserid) | Remove a member from a collection |
 | POST | [/auth/signup](#postauthsignup) | Create an account and sign in |
 | POST | [/auth/login](#postauthlogin) | Sign in |
-| POST | [/auth/logout](#postauthlogout) | Sign out (invalidates the access and refresh tokens) |
-| POST | [/auth/refresh](#postauthrefresh) | Get a new session from a refresh token |
+| POST | [/auth/logout](#postauthlogout) | Sign out of the current session |
+| POST | [/auth/refresh](#postauthrefresh) | Get a new authentication session |
 
 ## Reference Table
 
@@ -43,10 +46,19 @@ Errors are `{ "error": { "code", "message" } }`, except collection routes, which
 | NewCollection | [#/components/schemas/NewCollection](#componentsschemasnewcollection) |  |
 | Collection | [#/components/schemas/Collection](#componentsschemascollection) |  |
 | CollectionPin | [#/components/schemas/CollectionPin](#componentsschemascollectionpin) |  |
+| MemberRole | [#/components/schemas/MemberRole](#componentsschemasmemberrole) |  |
+| CollectionMember | [#/components/schemas/CollectionMember](#componentsschemascollectionmember) |  |
+| MemberListItem | [#/components/schemas/MemberListItem](#componentsschemasmemberlistitem) |  |
+| AddCollectionMember | [#/components/schemas/AddCollectionMember](#componentsschemasaddcollectionmember) |  |
+| UpdateCollectionMemberRole | [#/components/schemas/UpdateCollectionMemberRole](#componentsschemasupdatecollectionmemberrole) |  |
 | Credentials | [#/components/schemas/Credentials](#componentsschemascredentials) |  |
 | AuthSession | [#/components/schemas/AuthSession](#componentsschemasauthsession) |  |
+| PinId | [#/components/parameters/PinId](#componentsparameterspinid) |  |
+| PinCollectionId | [#/components/parameters/PinCollectionId](#componentsparameterspincollectionid) |  |
+| PinUserId | [#/components/parameters/PinUserId](#componentsparameterspinuserid) |  |
 | CollectionId | [#/components/parameters/CollectionId](#componentsparameterscollectionid) |  |
 | UserId | [#/components/parameters/UserId](#componentsparametersuserid) |  |
+| CollectionPinId | [#/components/parameters/CollectionPinId](#componentsparameterscollectionpinid) |  |
 
 ## Path Details
 
@@ -56,6 +68,9 @@ Errors are `{ "error": { "code", "message" } }`, except collection routes, which
 
 - Summary  
   Create a pin
+
+- Description  
+  Creates a pin owned by the authenticated user. The creator ID is automatically determined from authentication. Coordinates, when provided, must be within Amherst.
 
 - Tags  
   Pins
@@ -70,22 +85,28 @@ Errors are `{ "error": { "code", "message" } }`, except collection routes, which
 - application/json
 
 ```typescript
+#/components/schemas/PinFields & {
+ }
+```
+
+- Example
+
+```json
 {
-  title: string
-  description?: string | null
-  location_name?: string | null
-  latitude?: number | null
-  longitude?: number | null
-  starts_at?: string | null
-  ends_at?: string | null
-  is_all_day?: boolean //default: false
-  recurrence_rule?: string | null
+  "title": "Campus Event",
+  "description": "Meeting with friends",
+  "location_name": "UMass Amherst",
+  "latitude": 42.391,
+  "longitude": -72.526,
+  "starts_at": "2026-12-10T15:00:00Z",
+  "ends_at": "2026-12-10T17:00:00Z",
+  "is_all_day": false
 }
 ```
 
 #### Responses
 
-- 201 Created
+- 201 Pin created successfully.
 
 `application/json`
 
@@ -98,16 +119,22 @@ Errors are `{ "error": { "code", "message" } }`, except collection routes, which
   location_name?: string | null
   latitude?: number | null
   longitude?: number | null
-  starts_at?: string | null
-  ends_at?: string | null
-  is_all_day?: boolean //default: false
+  starts_at?: string | null //format: date-time
+  ends_at?: string | null //format: date-time
+  is_all_day?: boolean
   recurrence_rule?: string | null
+  // Calculated by the server. True when ends_at is at or before the current time. False when ends_at is null or in the future.
+  // 
+  is_expired?: boolean
 }
 ```
 
-- 400 `Title is required.` · `Unknown field in request.` · `Invalid value in request.` · `Missing required field.`
+- 400 Invalid pin input, invalid coordinates, invalid dates, missing required fields, or invalid database field values.
 
-- 401 `Authentication required.`
+
+- 401 Authentication required.
+
+- 500 Internal server error.
 
 ***
 
@@ -115,6 +142,9 @@ Errors are `{ "error": { "code", "message" } }`, except collection routes, which
 
 - Summary  
   List the pins in a collection
+
+- Description  
+  Returns all pins associated with the specified collection, including their calculated expiration status.
 
 - Tags  
   Pins
@@ -130,7 +160,7 @@ collectionId: string //format: uuid
 
 #### Responses
 
-- 200 Pins (empty if none)
+- 200 Pins in the collection, or an empty array if none exist.
 
 `application/json`
 
@@ -143,16 +173,66 @@ collectionId: string //format: uuid
   location_name?: string | null
   latitude?: number | null
   longitude?: number | null
-  starts_at?: string | null
-  ends_at?: string | null
-  is_all_day?: boolean //default: false
+  starts_at?: string | null //format: date-time
+  ends_at?: string | null //format: date-time
+  is_all_day?: boolean
   recurrence_rule?: string | null
+  // Calculated by the server. True when ends_at is at or before the current time. False when ends_at is null or in the future.
+  // 
+  is_expired?: boolean
 }[]
 ```
 
-- 400 `Invalid collection ID.`
+- 400 Invalid collection ID.
 
-- 401 `Authentication required.`
+- 401 Authentication required.
+
+- 500 Internal server error.
+
+***
+
+### [GET]/pins/mine
+
+- Summary  
+  List pins created by the authenticated user
+
+- Description  
+  Returns all pins created by the currently authenticated user, including their calculated expiration status.
+
+- Tags  
+  Pins
+
+- Security  
+  bearerAuth
+
+#### Responses
+
+- 200 User's pins, or an empty array if none exist.
+
+`application/json`
+
+```typescript
+{
+  id?: string //format: uuid
+  creator_id?: string //format: uuid
+  title?: string
+  description?: string | null
+  location_name?: string | null
+  latitude?: number | null
+  longitude?: number | null
+  starts_at?: string | null //format: date-time
+  ends_at?: string | null //format: date-time
+  is_all_day?: boolean
+  recurrence_rule?: string | null
+  // Calculated by the server. True when ends_at is at or before the current time. False when ends_at is null or in the future.
+  // 
+  is_expired?: boolean
+}[]
+```
+
+- 401 Authentication required.
+
+- 500 Internal server error.
 
 ***
 
@@ -161,6 +241,9 @@ collectionId: string //format: uuid
 - Summary  
   List a user's public pins (not implemented)
 
+- Description  
+  Intended to return pins created by the specified user that belong to at least one public collection. This endpoint is not currently implemented.
+
 - Tags  
   Pins
 
@@ -175,16 +258,21 @@ userId: string //format: uuid
 
 #### Responses
 
-- 401 `Authentication required.`
+- 401 Authentication required.
 
-- 501 `Not implemented`
+- 500 Internal server error.
+
+- 501 Not implemented.
 
 ***
 
 ### [GET]/pins/{id}
 
 - Summary  
-  Get a pin
+  Get a pin by ID
+
+- Description  
+  Returns the specified pin and its calculated expiration status.
 
 - Tags  
   Pins
@@ -200,7 +288,7 @@ id: string //format: uuid
 
 #### Responses
 
-- 200 The pin
+- 200 Pin retrieved successfully.
 
 `application/json`
 
@@ -213,25 +301,33 @@ id: string //format: uuid
   location_name?: string | null
   latitude?: number | null
   longitude?: number | null
-  starts_at?: string | null
-  ends_at?: string | null
-  is_all_day?: boolean //default: false
+  starts_at?: string | null //format: date-time
+  ends_at?: string | null //format: date-time
+  is_all_day?: boolean
   recurrence_rule?: string | null
+  // Calculated by the server. True when ends_at is at or before the current time. False when ends_at is null or in the future.
+  // 
+  is_expired?: boolean
 }
 ```
 
-- 400 `Invalid pin ID.`
+- 400 Invalid pin ID.
 
-- 401 `Authentication required.`
+- 401 Authentication required.
 
-- 404 `Pin not found`
+- 404 Pin not found.
+
+- 500 Internal server error.
 
 ***
 
 ### [PATCH]/pins/{id}
 
 - Summary  
-  Update a pin (creator only)
+  Update a pin
+
+- Description  
+  A pin can be updated by its creator or by an owner or collaborator of any collection containing the pin. Only the supplied fields are updated. Coordinates must be within Amherst when provided.
 
 - Tags  
   Pins
@@ -253,21 +349,34 @@ id: string //format: uuid
 
 ```typescript
 {
-  title?: string
+  // Pin title. Must not be blank.
+  title?: string //minLength: 1
   description?: string | null
   location_name?: string | null
-  latitude?: number | null
-  longitude?: number | null
-  starts_at?: string | null
-  ends_at?: string | null
+  // Latitude within the Amherst bounding box.
+  latitude?: number | null //minimum: 42.3 //maximum: 42.45
+  // Longitude within the Amherst bounding box.
+  longitude?: number | null //minimum: -72.6 //maximum: -72.45
+  starts_at?: string | null //format: date-time
+  // Must be after starts_at when both fields are provided.
+  ends_at?: string | null //format: date-time
   is_all_day?: boolean //default: false
   recurrence_rule?: string | null
 }
 ```
 
+- Example
+
+```json
+{
+  "title": "Updated Campus Event",
+  "description": "Updated meeting information"
+}
+```
+
 #### Responses
 
-- 200 The updated pin
+- 200 Pin updated successfully.
 
 `application/json`
 
@@ -280,27 +389,36 @@ id: string //format: uuid
   location_name?: string | null
   latitude?: number | null
   longitude?: number | null
-  starts_at?: string | null
-  ends_at?: string | null
-  is_all_day?: boolean //default: false
+  starts_at?: string | null //format: date-time
+  ends_at?: string | null //format: date-time
+  is_all_day?: boolean
   recurrence_rule?: string | null
+  // Calculated by the server. True when ends_at is at or before the current time. False when ends_at is null or in the future.
+  // 
+  is_expired?: boolean
 }
 ```
 
-- 400 `Invalid pin ID.` · `Title must be a non-empty string.` · `Unknown field in request.` · `Invalid value in request.` · `Missing required field.`
+- 400 Invalid pin ID, invalid pin input, invalid coordinates, invalid dates, or invalid database field values.
 
-- 401 `Authentication required.`
 
-- 403 `Only the creator can edit this pin`
+- 401 Authentication required.
 
-- 404 `Pin not found` · `Not found` (empty body)
+- 403 You do not have permission to modify this pin.
+
+- 404 Pin not found.
+
+- 500 Internal server error.
 
 ***
 
 ### [DELETE]/pins/{id}
 
 - Summary  
-  Delete a pin (creator only)
+  Delete a pin
+
+- Description  
+  A pin can be deleted by its creator or by an owner or collaborator of any collection containing the pin. This deletes the pin itself, rather than simply removing its association with a collection.
 
 - Tags  
   Pins
@@ -316,15 +434,17 @@ id: string //format: uuid
 
 #### Responses
 
-- 204 Deleted
+- 204 Pin deleted successfully. No response body.
 
-- 400 `Invalid pin ID.`
+- 400 Invalid pin ID.
 
-- 401 `Authentication required.`
+- 401 Authentication required.
 
-- 403 `Only the creator can delete this pin`
+- 403 You do not have permission to modify this pin.
 
-- 404 `Pin not found`
+- 404 Pin not found.
+
+- 500 Internal server error.
 
 ***
 
@@ -333,6 +453,9 @@ id: string //format: uuid
 - Summary  
   Create a collection
 
+- Description  
+  The owner is automatically set to the authenticated user.
+
 - Tags  
   Collections
 
@@ -346,18 +469,23 @@ id: string //format: uuid
 - application/json
 
 ```typescript
+#/components/schemas/CollectionFields & {
+ }
+```
+
+- Example
+
+```json
 {
-  owner_id: string //format: uuid
-  title: string
-  description?: string | null
-  visibility?: enum[private, public] //default: private
-  viewer_can_add_pins?: boolean //default: false
+  "title": "Favorite Campus Spots",
+  "description": "My favorite places around campus",
+  "visibility": "private"
 }
 ```
 
 #### Responses
 
-- 201 Created
+- 201 Collection created successfully.
 
 `application/json`
 
@@ -367,56 +495,35 @@ id: string //format: uuid
   owner_id?: string //format: uuid
   title?: string
   description?: string | null
-  visibility?: enum[private, public] //default: private
-  viewer_can_add_pins?: boolean //default: false
+  visibility?: enum[private, public]
 }
 ```
 
-- 401 `Authentication required.`
+- 400 Invalid collection input, missing required fields, or unknown fields.
 
-- 500 `null value in column "<column>" of relation "collections" violates not-null constraint` · `invalid input syntax for type uuid: "<value>"` · `insert or update on table "collections" violates foreign key constraint "collections_owner_id_fkey"`
+- 401 Authentication required.
+
+- 500 Internal server error.
 
 ***
 
 ### [GET]/collections
 
 - Summary  
-  List all public collections (not implemented)
+  List all public collections
+
+- Description  
+  Returns all public collections. Authentication is not required.
 
 - Tags  
   Collections
 
 - Security  
-  bearerAuth
+
 
 #### Responses
 
-- 401 `Authentication required.`
-
-- 501 `Not implemented`
-
-***
-
-### [GET]/collections/user/{userId}
-
-- Summary  
-  List the collections a user owns
-
-- Tags  
-  Collections
-
-- Security  
-  bearerAuth
-
-#### Parameters(Path)
-
-```typescript
-userId: string //format: uuid
-```
-
-#### Responses
-
-- 200 Collections (empty if none)
+- 200 Public collections, or an empty array if none exist.
 
 `application/json`
 
@@ -426,21 +533,18 @@ userId: string //format: uuid
   owner_id?: string //format: uuid
   title?: string
   description?: string | null
-  visibility?: enum[private, public] //default: private
-  viewer_can_add_pins?: boolean //default: false
+  visibility?: enum[private, public]
 }[]
 ```
 
-- 401 `Authentication required.`
-
-- 500 `invalid input syntax for type uuid: "<userId>"`
+- 500 Internal server error.
 
 ***
 
-### [GET]/collections/user/{userId}/shared
+### [GET]/collections/mine
 
 - Summary  
-  List the collections shared with a user
+  List collections owned by the authenticated user
 
 - Tags  
   Collections
@@ -448,15 +552,9 @@ userId: string //format: uuid
 - Security  
   bearerAuth
 
-#### Parameters(Path)
-
-```typescript
-userId: string //format: uuid
-```
-
 #### Responses
 
-- 200 Collections (empty if none)
+- 200 Owned collections, or an empty array.
 
 `application/json`
 
@@ -466,26 +564,65 @@ userId: string //format: uuid
   owner_id?: string //format: uuid
   title?: string
   description?: string | null
-  visibility?: enum[private, public] //default: private
-  viewer_can_add_pins?: boolean //default: false
+  visibility?: enum[private, public]
 }[]
 ```
 
-- 401 `Authentication required.`
+- 401 Authentication required.
 
-- 500 `invalid input syntax for type uuid: "<userId>"`
+- 500 Internal server error.
+
+***
+
+### [GET]/collections/shared
+
+- Summary  
+  List collections shared with the authenticated user
+
+- Description  
+  Returns collections in which the authenticated user is a member.
+
+- Tags  
+  Collections
+
+- Security  
+  bearerAuth
+
+#### Responses
+
+- 200 Shared collections, or an empty array.
+
+`application/json`
+
+```typescript
+{
+  id?: string //format: uuid
+  owner_id?: string //format: uuid
+  title?: string
+  description?: string | null
+  visibility?: enum[private, public]
+}[]
+```
+
+- 401 Authentication required.
+
+- 500 Internal server error.
 
 ***
 
 ### [GET]/collections/{id}
 
 - Summary  
-  Get a collection
+  Get a collection by ID
+
+- Description  
+  Public collections are accessible without authentication. Private collections are accessible only to their owner or members. Any supplied bearer token must be valid.
 
 - Tags  
   Collections
 
 - Security  
+  None  
   bearerAuth
 
 #### Parameters(Path)
@@ -496,7 +633,7 @@ id: string //format: uuid
 
 #### Responses
 
-- 200 The collection
+- 200 Collection retrieved successfully.
 
 `application/json`
 
@@ -506,16 +643,19 @@ id: string //format: uuid
   owner_id?: string //format: uuid
   title?: string
   description?: string | null
-  visibility?: enum[private, public] //default: private
-  viewer_can_add_pins?: boolean //default: false
+  visibility?: enum[private, public]
 }
 ```
 
-- 401 `Authentication required.`
+- 400 Invalid collection ID.
 
-- 404 `Collection not found`
+- 401 Authentication required for private collections, or invalid token.
 
-- 500 `invalid input syntax for type uuid: "<id>"`
+- 403 You do not have access to this collection.
+
+- 404 Collection not found.
+
+- 500 Internal server error.
 
 ***
 
@@ -524,6 +664,9 @@ id: string //format: uuid
 - Summary  
   Update a collection
 
+- Description  
+  Only the owner can update the collection's title, description, or visibility.
+
 - Tags  
   Collections
 
@@ -544,16 +687,25 @@ id: string //format: uuid
 
 ```typescript
 {
-  title?: string
+  // Collection title, validated after trimming whitespace.
+  title?: string //minLength: 3 //maxLength: 200
   description?: string | null
-  visibility?: enum[private, public] //default: private
-  viewer_can_add_pins?: boolean //default: false
+  visibility?: enum[private, public]
+}
+```
+
+- Example
+
+```json
+{
+  "title": "Updated Campus Spots",
+  "visibility": "public"
 }
 ```
 
 #### Responses
 
-- 200 The updated collection
+- 200 Collection updated successfully.
 
 `application/json`
 
@@ -563,16 +715,19 @@ id: string //format: uuid
   owner_id?: string //format: uuid
   title?: string
   description?: string | null
-  visibility?: enum[private, public] //default: private
-  viewer_can_add_pins?: boolean //default: false
+  visibility?: enum[private, public]
 }
 ```
 
-- 401 `Authentication required.`
+- 400 Invalid collection ID or collection input.
 
-- 404 `Collection not found`
+- 401 Authentication required.
 
-- 500 `invalid input syntax for type uuid: "<id>"` · `Cannot coerce the result to a single JSON object` (empty body)
+- 403 Only the owner of this collection can do this.
+
+- 404 Collection not found.
+
+- 500 Internal server error.
 
 ***
 
@@ -580,6 +735,9 @@ id: string //format: uuid
 
 - Summary  
   Delete a collection
+
+- Description  
+  Only the owner can delete a collection.
 
 - Tags  
   Collections
@@ -595,20 +753,27 @@ id: string //format: uuid
 
 #### Responses
 
-- 204 Deleted
+- 204 Collection deleted successfully. No response body.
 
-- 401 `Authentication required.`
+- 400 Invalid collection ID.
 
-- 404 `Collection not found`
+- 401 Authentication required.
 
-- 500 `invalid input syntax for type uuid: "<id>"`
+- 403 Only the owner of this collection can do this.
+
+- 404 Collection not found.
+
+- 500 Internal server error.
 
 ***
 
 ### [POST]/collections/{id}/addPin
 
 - Summary  
-  Add a pin to a collection (user_id must be the owner or a collaborator)
+  Add a pin to a collection
+
+- Description  
+  Only the owner or a member with the collaborator role can add pins. The user ID is obtained from authentication.
 
 - Tags  
   Collections
@@ -631,13 +796,12 @@ id: string //format: uuid
 ```typescript
 {
   pin_id: string //format: uuid
-  user_id: string //format: uuid
 }
 ```
 
 #### Responses
 
-- 201 Added
+- 201 Pin added successfully.
 
 `application/json`
 
@@ -649,22 +813,27 @@ id: string //format: uuid
 }
 ```
 
-- 401 `Authentication required.`
+- 400 Invalid collection ID or pin ID.
 
-- 403 `Only the owner or an editor of this collection can do this`
+- 401 Authentication required.
 
-- 404 `Collection not found` · `Pin not found`
+- 403 Only the owner or a collaborator can add pins.
 
-- 409 `Pin is already in this collection`
+- 404 Collection or pin not found.
 
-- 500 `invalid input syntax for type uuid: "<value>"`
+- 409 Pin is already in this collection.
+
+- 500 Internal server error.
 
 ***
 
 ### [DELETE]/collections/{id}/deletePin/{pinId}
 
 - Summary  
-  Remove a pin from a collection (user_id must be the owner or a collaborator)
+  Remove a pin from a collection
+
+- Description  
+  Only the owner or a member with the collaborator role can remove pins. This removes the association with the collection without deleting the pin itself.
 
 - Tags  
   Collections
@@ -682,6 +851,89 @@ id: string //format: uuid
 pinId: string //format: uuid
 ```
 
+#### Responses
+
+- 204 Pin removed successfully. No response body.
+
+- 400 Invalid collection ID or pin ID.
+
+- 401 Authentication required.
+
+- 403 Only the owner or a collaborator can remove pins.
+
+- 404 Collection not found or pin is not in this collection.
+
+- 500 Internal server error.
+
+***
+
+### [GET]/collections/{id}/members
+
+- Summary  
+  List the members of a collection
+
+- Description  
+  Only the collection owner can list members. Returns members with their usernames, roles, and inviter IDs. The collection owner is not included in the member list.
+
+- Tags  
+  Collections
+
+- Security  
+  bearerAuth
+
+#### Parameters(Path)
+
+```typescript
+id: string //format: uuid
+```
+
+#### Responses
+
+- 200 Collection members, or an empty array if none exist.
+
+`application/json`
+
+```typescript
+{
+  user_id?: string //format: uuid
+  username?: string | null
+  role?: enum[collaborator, viewer]
+  invited_by?: string | null //format: uuid
+}[]
+```
+
+- 400 Invalid collection ID.
+
+- 401 Authentication required.
+
+- 403 Only the owner of this collection can do this.
+
+- 404 Collection not found.
+
+- 500 Internal server error.
+
+***
+
+### [POST]/collections/{id}/members
+
+- Summary  
+  Add a member to a collection
+
+- Description  
+  Only the collection owner can add members. Users are identified by their username and assigned either the collaborator or viewer role.
+
+- Tags  
+  Collections
+
+- Security  
+  bearerAuth
+
+#### Parameters(Path)
+
+```typescript
+id: string //format: uuid
+```
+
 #### RequestBody
 
 *Required*
@@ -690,28 +942,57 @@ pinId: string //format: uuid
 
 ```typescript
 {
-  user_id: string //format: uuid
+  // Username of the user to add. Must not be blank.
+  username: string //minLength: 1
+  role: enum[collaborator, viewer]
+}
+```
+
+- Example
+
+```json
+{
+  "username": "example_user",
+  "role": "collaborator"
 }
 ```
 
 #### Responses
 
-- 204 Removed
+- 201 Member added successfully.
 
-- 401 `Authentication required.`
+`application/json`
 
-- 403 `Only the owner or an editor of this collection can do this`
+```typescript
+{
+  collection_id?: string //format: uuid
+  user_id?: string //format: uuid
+  role?: enum[collaborator, viewer]
+  invited_by?: string | null //format: uuid
+}
+```
 
-- 404 `Collection not found` · `Pin is not in this collection`
+- 400 Invalid collection ID or member input.
 
-- 500 `invalid input syntax for type uuid: "<value>"`
+- 401 Authentication required.
+
+- 403 Only the owner of this collection can do this.
+
+- 404 Collection or user not found.
+
+- 409 User is already a member or is the collection owner.
+
+- 500 Internal server error.
 
 ***
 
-### [POST]/collections/{id}/share
+### [PATCH]/collections/{id}/members/{userId}
 
 - Summary  
-  Share a collection with a user (not implemented)
+  Update a collection member's role
+
+- Description  
+  Only the collection owner can change a member's role. Valid roles are collaborator and viewer. The collection owner's role cannot be changed.
 
 - Tags  
   Collections
@@ -725,18 +1006,64 @@ pinId: string //format: uuid
 id: string //format: uuid
 ```
 
+```typescript
+userId: string //format: uuid
+```
+
+#### RequestBody
+
+*Required*
+
+- application/json
+
+```typescript
+{
+  role: enum[collaborator, viewer]
+}
+```
+
+- Example
+
+```json
+{
+  "role": "viewer"
+}
+```
+
 #### Responses
 
-- 401 `Authentication required.`
+- 200 Member role updated successfully.
 
-- 501 `Not implemented`
+`application/json`
+
+```typescript
+{
+  collection_id?: string //format: uuid
+  user_id?: string //format: uuid
+  role?: enum[collaborator, viewer]
+  invited_by?: string | null //format: uuid
+}
+```
+
+- 400 Invalid ID, invalid role, invalid input, or attempt to change the owner's role.
+
+- 401 Authentication required.
+
+- 403 Only the owner of this collection can do this.
+
+- 404 Collection not found or user is not a member.
+
+- 500 Internal server error.
 
 ***
 
-### [DELETE]/collections/{id}/revoke
+### [DELETE]/collections/{id}/members/{userId}
 
 - Summary  
-  Revoke a user's access to a collection (not implemented)
+  Remove a member from a collection
+
+- Description  
+  Only the collection owner can remove members. The owner cannot be removed. Pins previously added by the removed member remain in the collection.
 
 - Tags  
   Collections
@@ -750,11 +1077,23 @@ id: string //format: uuid
 id: string //format: uuid
 ```
 
+```typescript
+userId: string //format: uuid
+```
+
 #### Responses
 
-- 401 `Authentication required.`
+- 204 Member removed successfully. No response body.
 
-- 501 `Not implemented`
+- 400 Invalid collection ID, invalid user ID, or attempt to remove the owner.
+
+- 401 Authentication required.
+
+- 403 Only the owner of this collection can do this.
+
+- 404 Collection not found or user is not a member.
+
+- 500 Internal server error.
 
 ***
 
@@ -763,8 +1102,14 @@ id: string //format: uuid
 - Summary  
   Create an account and sign in
 
+- Description  
+  Creates a new user account and profile using a unique username and password, then returns an authentication session.
+
 - Tags  
   Auth
+
+- Security  
+
 
 #### RequestBody
 
@@ -774,14 +1119,23 @@ id: string //format: uuid
 
 ```typescript
 {
-  username: string
-  password: string
+  username: string //minLength: 1
+  password: string //format: password //minLength: 1
+}
+```
+
+- Example
+
+```json
+{
+  "username": "example_user",
+  "password": "example_password"
 }
 ```
 
 #### Responses
 
-- 201 Created
+- 201 Account created and signed in successfully.
 
 `application/json`
 
@@ -791,15 +1145,20 @@ id: string //format: uuid
     id?: string //format: uuid
     username?: string
   }
+  // Access token used to authenticate API requests.
   access_token?: string
+  // Token used to obtain a new authentication session.
   refresh_token?: string
-  expires_at?: integer
+  // Session expiration as a Unix timestamp in seconds.
+  expires_at?: integer //format: int64
 }
 ```
 
-- 400 `username and password are required` · `Password should be at least 6 characters.`
+- 400 Missing or invalid credentials, weak password, or invalid username.
 
-- 409 `Username is already taken`
+- 409 Username is already taken.
+
+- 500 Internal server error.
 
 ***
 
@@ -808,8 +1167,14 @@ id: string //format: uuid
 - Summary  
   Sign in
 
+- Description  
+  Authenticates a user using their username and password and returns an authentication session.
+
 - Tags  
   Auth
+
+- Security  
+
 
 #### RequestBody
 
@@ -819,14 +1184,23 @@ id: string //format: uuid
 
 ```typescript
 {
-  username: string
-  password: string
+  username: string //minLength: 1
+  password: string //format: password //minLength: 1
+}
+```
+
+- Example
+
+```json
+{
+  "username": "example_user",
+  "password": "example_password"
 }
 ```
 
 #### Responses
 
-- 200 Signed in
+- 200 Signed in successfully.
 
 `application/json`
 
@@ -836,22 +1210,30 @@ id: string //format: uuid
     id?: string //format: uuid
     username?: string
   }
+  // Access token used to authenticate API requests.
   access_token?: string
+  // Token used to obtain a new authentication session.
   refresh_token?: string
-  expires_at?: integer
+  // Session expiration as a Unix timestamp in seconds.
+  expires_at?: integer //format: int64
 }
 ```
 
-- 400 `username and password are required`
+- 400 Username and password are required and must be non-empty strings.
 
-- 401 `Invalid username or password`
+- 401 Invalid username or password.
+
+- 500 Internal server error.
 
 ***
 
 ### [POST]/auth/logout
 
 - Summary  
-  Sign out (invalidates the access and refresh tokens)
+  Sign out of the current session
+
+- Description  
+  Signs the user out of their current session and revokes its refresh token. Previously issued access tokens may remain valid until expiration.
 
 - Tags  
   Auth
@@ -861,19 +1243,27 @@ id: string //format: uuid
 
 #### Responses
 
-- 204 Signed out
+- 204 Signed out successfully. No response body.
 
-- 401 `Missing bearer token` · `Invalid or expired token`
+- 401 Missing bearer token or invalid or expired token.
+
+- 500 Internal server error.
 
 ***
 
 ### [POST]/auth/refresh
 
 - Summary  
-  Get a new session from a refresh token
+  Get a new authentication session
+
+- Description  
+  Exchanges a valid refresh token for a new authentication session containing an access token, refresh token, user information, and expiration timestamp.
 
 - Tags  
   Auth
+
+- Security  
+
 
 #### RequestBody
 
@@ -883,13 +1273,21 @@ id: string //format: uuid
 
 ```typescript
 {
-  refresh_token: string
+  refresh_token: string //minLength: 1
+}
+```
+
+- Example
+
+```json
+{
+  "refresh_token": "example_refresh_token"
 }
 ```
 
 #### Responses
 
-- 200 New session
+- 200 Authentication session refreshed successfully.
 
 `application/json`
 
@@ -899,15 +1297,20 @@ id: string //format: uuid
     id?: string //format: uuid
     username?: string
   }
+  // Access token used to authenticate API requests.
   access_token?: string
+  // Token used to obtain a new authentication session.
   refresh_token?: string
-  expires_at?: integer
+  // Session expiration as a Unix timestamp in seconds.
+  expires_at?: integer //format: int64
 }
 ```
 
-- 400 `refresh_token is required`
+- 400 Refresh token is required and must be a non-empty string.
 
-- 401 `Invalid or expired refresh token`
+- 401 Invalid or expired refresh token.
+
+- 500 Internal server error.
 
 ## References
 
@@ -921,13 +1324,17 @@ id: string //format: uuid
 
 ```typescript
 {
-  title?: string
+  // Pin title. Must not be blank.
+  title?: string //minLength: 1
   description?: string | null
   location_name?: string | null
-  latitude?: number | null
-  longitude?: number | null
-  starts_at?: string | null
-  ends_at?: string | null
+  // Latitude within the Amherst bounding box.
+  latitude?: number | null //minimum: 42.3 //maximum: 42.45
+  // Longitude within the Amherst bounding box.
+  longitude?: number | null //minimum: -72.6 //maximum: -72.45
+  starts_at?: string | null //format: date-time
+  // Must be after starts_at when both fields are provided.
+  ends_at?: string | null //format: date-time
   is_all_day?: boolean //default: false
   recurrence_rule?: string | null
 }
@@ -936,17 +1343,8 @@ id: string //format: uuid
 ### #/components/schemas/NewPin
 
 ```typescript
-{
-  title: string
-  description?: string | null
-  location_name?: string | null
-  latitude?: number | null
-  longitude?: number | null
-  starts_at?: string | null
-  ends_at?: string | null
-  is_all_day?: boolean //default: false
-  recurrence_rule?: string | null
-}
+#/components/schemas/PinFields & {
+ }
 ```
 
 ### #/components/schemas/Pin
@@ -960,10 +1358,13 @@ id: string //format: uuid
   location_name?: string | null
   latitude?: number | null
   longitude?: number | null
-  starts_at?: string | null
-  ends_at?: string | null
-  is_all_day?: boolean //default: false
+  starts_at?: string | null //format: date-time
+  ends_at?: string | null //format: date-time
+  is_all_day?: boolean
   recurrence_rule?: string | null
+  // Calculated by the server. True when ends_at is at or before the current time. False when ends_at is null or in the future.
+  // 
+  is_expired?: boolean
 }
 ```
 
@@ -971,23 +1372,18 @@ id: string //format: uuid
 
 ```typescript
 {
-  title?: string
+  // Collection title, validated after trimming whitespace.
+  title?: string //minLength: 3 //maxLength: 200
   description?: string | null
-  visibility?: enum[private, public] //default: private
-  viewer_can_add_pins?: boolean //default: false
+  visibility?: enum[private, public]
 }
 ```
 
 ### #/components/schemas/NewCollection
 
 ```typescript
-{
-  owner_id: string //format: uuid
-  title: string
-  description?: string | null
-  visibility?: enum[private, public] //default: private
-  viewer_can_add_pins?: boolean //default: false
-}
+#/components/schemas/CollectionFields & {
+ }
 ```
 
 ### #/components/schemas/Collection
@@ -998,8 +1394,7 @@ id: string //format: uuid
   owner_id?: string //format: uuid
   title?: string
   description?: string | null
-  visibility?: enum[private, public] //default: private
-  viewer_can_add_pins?: boolean //default: false
+  visibility?: enum[private, public]
 }
 ```
 
@@ -1013,12 +1408,58 @@ id: string //format: uuid
 }
 ```
 
+### #/components/schemas/MemberRole
+
+```typescript
+enum[collaborator, viewer]
+```
+
+### #/components/schemas/CollectionMember
+
+```typescript
+{
+  collection_id?: string //format: uuid
+  user_id?: string //format: uuid
+  role?: enum[collaborator, viewer]
+  invited_by?: string | null //format: uuid
+}
+```
+
+### #/components/schemas/MemberListItem
+
+```typescript
+{
+  user_id?: string //format: uuid
+  username?: string | null
+  role?: enum[collaborator, viewer]
+  invited_by?: string | null //format: uuid
+}
+```
+
+### #/components/schemas/AddCollectionMember
+
+```typescript
+{
+  // Username of the user to add. Must not be blank.
+  username: string //minLength: 1
+  role: enum[collaborator, viewer]
+}
+```
+
+### #/components/schemas/UpdateCollectionMemberRole
+
+```typescript
+{
+  role: enum[collaborator, viewer]
+}
+```
+
 ### #/components/schemas/Credentials
 
 ```typescript
 {
-  username: string
-  password: string
+  username: string //minLength: 1
+  password: string //format: password //minLength: 1
 }
 ```
 
@@ -1030,10 +1471,31 @@ id: string //format: uuid
     id?: string //format: uuid
     username?: string
   }
+  // Access token used to authenticate API requests.
   access_token?: string
+  // Token used to obtain a new authentication session.
   refresh_token?: string
-  expires_at?: integer
+  // Session expiration as a Unix timestamp in seconds.
+  expires_at?: integer //format: int64
 }
+```
+
+### #/components/parameters/PinId
+
+```typescript
+id: string //format: uuid
+```
+
+### #/components/parameters/PinCollectionId
+
+```typescript
+collectionId: string //format: uuid
+```
+
+### #/components/parameters/PinUserId
+
+```typescript
+userId: string //format: uuid
 ```
 
 ### #/components/parameters/CollectionId
@@ -1046,4 +1508,10 @@ id: string //format: uuid
 
 ```typescript
 userId: string //format: uuid
+```
+
+### #/components/parameters/CollectionPinId
+
+```typescript
+pinId: string //format: uuid
 ```
