@@ -6,8 +6,7 @@ export const publicCollections = [
     ownerUsername: 'janedoe',
     color: '#8B5CF6',
     title: 'Hiking Events',
-    rso: 'UMOC',
-    description: 'Upcoming events with UMOC.',
+    description: 'Upcoming hiking events.',
     image: '/isometric-3d-map.png',
     pins: [
       { id: 1, name: 'Mount Norwottuck Trailhead', location: 'Notch Visitor Center', lat: 42.3045, lng: -72.5135 },
@@ -19,7 +18,6 @@ export const publicCollections = [
     ownerUsername: 'janedoe',
     color: '#14B8A6',
     title: 'Math Events',
-    rso: 'Recreational Math Club',
     description: 'Lectures and PSETs.',
     image: '/isometric-3d-map.png',
     pins: [
@@ -70,7 +68,6 @@ export const publicCollections = [
     ownerUsername: 'janedoe',
     color: '#EF4444',
     title: 'Hackathon Season',
-    rso: 'HackUMass',
     description: 'Workshops, info sessions, and hack nights.',
     image: '/isometric-3d-map.png',
     pins: [
