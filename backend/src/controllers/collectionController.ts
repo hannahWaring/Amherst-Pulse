@@ -75,7 +75,7 @@ export async function getCollection(
       return;
     }
 
-    const collection = await collectionService.getCollectionById(id);
+    const collection = await collectionService.getCollectionById(id, req.user!.id);
     res.status(200).json(collection);
   } catch (error) {
     next(error);
@@ -98,7 +98,7 @@ export async function updateCollection(
 
     // req.body is undefined in Express 5 when no JSON body was sent.
     const body = req.body ?? {};
-    const collection = await collectionService.updateCollection(id, body);
+    const collection = await collectionService.updateCollection(id, req.user!.id, body);
     res.status(200).json(collection);
   } catch (error) {
     next(error);
@@ -188,9 +188,18 @@ export async function removePin(
   }
 }
 
-// GET / — list all public collections (not implemented yet)
-export async function listPublic(_req: Request, res: Response): Promise<void> {
-  res.status(501).json({ error: "Not implemented" });
+// GET / — list all public collections
+export async function listPublic(
+  _req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const collections = await collectionService.getPublicCollections();
+    res.status(200).json(collections);
+  } catch (error) {
+    next(error);
+  }
 }
 
 // POST /:id/share — share a collection with a user by user id or username (not implemented yet)

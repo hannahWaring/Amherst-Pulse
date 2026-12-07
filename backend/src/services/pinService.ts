@@ -60,6 +60,15 @@ export const pinsService = {
     return pins.map(addPinStatus);
   },
 
+  async getPublicPinsByCollection(collectionId: string) {
+    const collection = await collectionsRepository.findById(collectionId);
+    if (!collection || collection.visibility !== "public") {
+      throw notFound("Collection not found");
+    }
+    const pins = await pinsRepository.findAllByCollection(collectionId);
+    return pins.map(addPinStatus);
+  },
+
   async getPinById(id: string) {
     const pin = await pinsRepository.findById(id);
     if (!pin) {

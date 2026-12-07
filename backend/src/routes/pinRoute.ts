@@ -3,6 +3,7 @@ import { authenticate } from "../middleware/authenticate.js";
 import {
   createPin,
   listPins,
+  listPublicCollectionPins,
   listPublicPinsByUser,
   getPin,
   updatePin,
@@ -11,6 +12,9 @@ import {
 } from "../controllers/pinController.js";
 
 const router = Router();
+
+// Pins attached to public collections can be browsed without a session.
+router.get("/public/collection/:collectionId", listPublicCollectionPins);
 
 // Authenticate requests before reaching any pin controller.
 router.use(authenticate);

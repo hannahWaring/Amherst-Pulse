@@ -43,27 +43,34 @@ export const collectionService = {
     return await collectionsRepository.findAllByOwner(ownerId);
   },
 
+  async getPublicCollections() {
+    return await collectionsRepository.findAllPublic();
+  },
+
   // get collections shared with user
   async getCollectionsSharedWithUser(userId: string) {
     return await collectionsRepository.findAllSharedWithUser(userId);
   },
 
   // get a collection by its id
-  async getCollectionById(id: string) {
+  async getCollectionById(id: string, userId: string) {
     const collection = await collectionsRepository.findById(id);
     if (!collection) {
       throw notFound("Collection not found");
     }
-    return collection;
+    return { ...collection, can_edit: await canEditPins(collection, userId) };
   },
 
   // update a collection
-  async updateCollection(id: string, input: UpdateCollectionInput) {
-    validateUpdateCollection(input);
+  async updateCollection(id: string, userId: string, input: UpdateCollectionInput) {
     const existingCollection = await collectionsRepository.findById(id);
     if (!existingCollection) {
       throw notFound("Collection not found");
     }
+    if (!(await canEditPins(existingCollection, userId))) {
+      throw forbidden("Only the owner or a collaborator can edit this collection");
+    }
+    validateUpdateCollection(input);
     return await collectionsRepository.update(id, input);
   },
 

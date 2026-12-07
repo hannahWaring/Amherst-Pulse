@@ -19,6 +19,9 @@ import {
 
 const router = Router();
 
+// Public collections can be listed without a session.
+router.get("/", listPublic);
+
 // Authenticate requests before reaching any collection controller.
 router.use(authenticate);
 
@@ -92,18 +95,21 @@ router.post("/", createCollection);
  * @openapi
  * /collections:
  *   get:
- *     summary: List all public collections (not implemented)
+ *     summary: List all public collections
  *     tags: [Collections]
  *     security:
  *       - bearerAuth: []
  *     responses:
+ *       200:
+ *         description: Public collections
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items: { $ref: '#/components/schemas/Collection' }
  *       401:
  *         description: "`Authentication required.`"
- *       501:
- *         description: "`Not implemented`"
  */
-router.get("/", listPublic);
-
 /**
  * @openapi
  * /collections/user/{userId}:

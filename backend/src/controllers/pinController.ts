@@ -53,6 +53,24 @@ export async function listPins(
   }
 }
 
+export async function listPublicCollectionPins(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const collectionId = req.params.collectionId;
+    if (!isValidUUID(collectionId)) {
+      next(badRequest("Invalid collection ID."));
+      return;
+    }
+    const pins = await pinsService.getPublicPinsByCollection(collectionId);
+    res.status(200).json(pins);
+  } catch (error) {
+    next(error);
+  }
+}
+
 // Get a user's public pins (pins in at least one public collection) — not implemented yet
 export async function listPublicPinsByUser(
   _req: Request,
