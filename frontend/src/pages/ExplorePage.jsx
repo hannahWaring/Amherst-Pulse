@@ -6,7 +6,7 @@ import Sidebar from '../components/Sidebar';
 import CreatePin from '../components/pins/CreatePin';
 import CreateCollection from '../components/collections/CreateCollection';
 import { gridSpacing, LayoutContext } from '../components/settings/LayoutContext';
-import { apiJson } from '../api';
+import { apiPublicJson } from '../api';
 
 
 export default function ExplorePage() {
@@ -20,7 +20,7 @@ export default function ExplorePage() {
 
   useEffect(() => {
     let isCurrent = true;
-    apiJson('/collections')
+    apiPublicJson('/collections')
       .then((items) => {
         if (isCurrent) setPublicCollections(items);
       })

@@ -90,11 +90,7 @@ export default function DefaultPage({isMyPinOpen}) {
     }, [isMyPinOpen, isAuthenticated]);
 
     const visiblePins = pins
-        .filter((pin) => {
-            if (collections.length === 0) return true;
-            if (selectedCollectionIds.length === collections.length) return true;
-            return pin.collectionIds.some((id) => selectedCollectionIds.includes(id));
-        })
+        .filter((pin) => pin.collectionIds.some((id) => selectedCollectionIds.includes(id)))
         .filter((pin) => typeof pin.latitude === 'number' && typeof pin.longitude === 'number')
         .map((pin) => ({
             id: pin.id,

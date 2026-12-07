@@ -1,19 +1,17 @@
 import { useState } from 'react';
-import { CircleHelp, Info, Palette, User } from 'lucide-react';
+import { Info, Palette, User } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Sidebar from '../components/Sidebar';
 import CreatePin from '../components/pins/CreatePin';
 import CreateCollection from '../components/collections/CreateCollection';
 import AccountTab from '../components/settings/AccountTab';
 import AppearanceTab from '../components/settings/AppearanceTab';
-import HelpTab from '../components/settings/HelpTab';
 import AboutTab from '../components/settings/AboutTab';
 import { usePreferences } from '../preferences';
 
 const tabs = [
   { id: 'account', label: 'Account', icon: User, Content: AccountTab },
   { id: 'appearance', label: 'Appearance & Accessibility', icon: Palette, Content: AppearanceTab },
-  { id: 'help', label: 'Help & Support', icon: CircleHelp, Content: HelpTab },
   { id: 'about', label: 'About', icon: Info, Content: AboutTab },
 ];
 

@@ -8,7 +8,7 @@ import CreatePin from '../components/pins/CreatePin';
 import CreateCollection from '../components/collections/CreateCollection';
 import { publicCollections } from '../data/publicCollections';
 import { LayoutContext, rowSpacing, stackSpacing } from '../components/settings/LayoutContext';
-import { apiJson, readAuthSession } from '../api';
+import { apiJson, apiPublicJson, readAuthSession } from '../api';
 
 const isUuid = (value) =>
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
@@ -42,9 +42,10 @@ export default function CollectionPage({ collectionId }) {
       return () => { isCurrent = false; };
     }
 
+    const api = readAuthSession()?.access_token ? apiJson : apiPublicJson;
     Promise.all([
-      apiJson(`/collections/${collectionId}`),
-      apiJson(`/pins/collection/${collectionId}`),
+      api(`/collections/${collectionId}`),
+      api(`/pins/collection/${collectionId}`),
     ])
       .then(([collectionData, pins]) => {
         if (isCurrent) {
@@ -67,9 +68,12 @@ export default function CollectionPage({ collectionId }) {
     };
   }, [collectionId]);
 
-  const currentUser = readAuthSession()?.user;
-  const canEditCollection = collection?.owner_id === currentUser?.id ||
-    collection?.ownerUsername === currentUser?.username;
+  const authSession = readAuthSession();
+  const currentUser = authSession?.user;
+  const canEditCollection = Boolean(authSession?.access_token && currentUser && collection && (
+    (collection.owner_id && currentUser.id && collection.owner_id === currentUser.id) ||
+    (collection.ownerUsername && currentUser.username && collection.ownerUsername === currentUser.username)
+  ));
   const backHref = new URLSearchParams(window.location.search).get('from') === 'collections'
     ? '/collections'
     : '/explore';

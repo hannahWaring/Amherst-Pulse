@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { MapPin, Compass, ArrowRight, X, Eye, EyeOff } from "lucide-react";
+import { MapPin, Compass, Eye, EyeOff } from "lucide-react";
 import { API_BASE_URL, saveAuthSession } from "../api";
 
 const pins = [
@@ -10,7 +10,7 @@ const pins = [
 ];
 
 export default function WelcomePage({ onGetStarted }) {
-  const [showLogin, setShowLogin] = useState(false);
+  const [showLogin, setShowLogin] = useState(true);
   const [isSignUp, setIsSignUp] = useState(false);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -140,14 +140,6 @@ export default function WelcomePage({ onGetStarted }) {
             </div>
           </div>
 
-          {/* Get Started button */}
-          <button
-            type="button"
-            onClick={() => setShowLogin(true)}
-            className="fixed left-1/2 top-1/2 z-30 flex -translate-x-1/2 -translate-y-1/2 items-center gap-3 rounded-2xl bg-white px-9 py-5 text-xl font-bold text-[#6b4df6] shadow-xl transition-transform hover:scale-105"
-          >
-            <span>Get Started</span>
-          </button>
         </div>
       </div>
 
@@ -156,16 +148,6 @@ export default function WelcomePage({ onGetStarted }) {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
           {/* Login card */}
           <div className="relative w-full max-w-md rounded-3xl bg-white p-8 shadow-2xl">
-            {/* Close button */}
-            <button
-              type="button"
-              onClick={closeLogin}
-              className="absolute right-5 top-5 rounded-full p-2 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700"
-              aria-label="Close login"
-            >
-              <X className="h-5 w-5" />
-            </button>
-
             {/* Login heading */}
             <div className="mb-8 text-center">
               <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-[#6d28d9] to-[#8b5cf6]">
@@ -262,7 +244,6 @@ export default function WelcomePage({ onGetStarted }) {
                 </button>
               </p>
 
-              {/* Guest option */}
               <div className="relative my-6 flex items-center">
                 <div className="flex-grow border-t border-gray-200"></div>
                 <span className="mx-4 text-sm text-gray-400">OR</span>
@@ -279,6 +260,7 @@ export default function WelcomePage({ onGetStarted }) {
               >
                 Continue as Guest
               </button>
+
             </form>
           </div>
         </div>

@@ -2,7 +2,7 @@ import React, { useContext, useEffect, useState } from 'react';
 import { Search, Pencil } from 'lucide-react';
 import CreatePin from '../components/pins/CreatePin';
 import { gridSpacing, LayoutContext } from '../components/settings/LayoutContext';
-import { apiJson } from '../api';
+import { apiJson, readAuthSession } from '../api';
 
 function toPinView(pin) {
   const startsAt = pin.starts_at ? new Date(pin.starts_at) : null;
@@ -30,9 +30,14 @@ export default function MyPins({ onPinSaved }) {
   const [pins, setPins] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
+  const isLoggedIn = Boolean(readAuthSession()?.access_token);
   const layout = useContext(LayoutContext);
 
   useEffect(() => {
+    if (!isLoggedIn) {
+      setIsLoading(false);
+      return undefined;
+    }
     let isCurrent = true;
     apiJson('/pins/mine')
       .then((items) => {
@@ -48,7 +53,7 @@ export default function MyPins({ onPinSaved }) {
     return () => {
       isCurrent = false;
     };
-  }, []);
+  }, [isLoggedIn]);
 
   const filteredPins = pins.filter((pin) =>
     `${pin.label} ${pin.location_name ?? ''}`.toLowerCase().includes(search.toLowerCase())
@@ -57,6 +62,13 @@ export default function MyPins({ onPinSaved }) {
   return (
     <section className="w-full self-start p-10">
       <h1 className="mb-6 text-2xl font-bold text-[#1f2757]">My Pins</h1>
+      {!isLoggedIn && (
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-[#30363d] dark:bg-[#161b22]">
+          <p className="text-sm text-slate-600 dark:text-slate-300">You need to be logged in to view or create your pins.</p>
+          <a href="/" className="mt-4 inline-flex rounded-xl bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-700">Log in</a>
+        </div>
+      )}
+      {isLoggedIn && <>
       <div className="mb-6 flex max-w-xl items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
         <Search className="h-5 w-5 shrink-0 text-slate-400" />
         <input
@@ -126,6 +138,7 @@ export default function MyPins({ onPinSaved }) {
           }}
         />
       )}
+      </>}
     </section>
   );
 }

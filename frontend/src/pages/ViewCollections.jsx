@@ -5,7 +5,7 @@ import Sidebar from '../components/Sidebar';
 import CreatePin from '../components/pins/CreatePin';
 import CreateCollection from '../components/collections/CreateCollection';
 import { LayoutContext, stackSpacing } from '../components/settings/LayoutContext';
-import { apiJson } from '../api';
+import { apiJson, readAuthSession } from '../api';
 
 export default function ViewCollections() {
   const [isCreatePinOpen, setIsCreatePinOpen] = useState(false);
@@ -13,9 +13,14 @@ export default function ViewCollections() {
   const [collections, setCollections] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
+  const isLoggedIn = Boolean(readAuthSession()?.access_token);
   const layout = useContext(LayoutContext);
 
   useEffect(() => {
+    if (!isLoggedIn) {
+      setIsLoading(false);
+      return undefined;
+    }
     let isCurrent = true;
     apiJson('/collections/mine')
       .then((items) => {
@@ -31,7 +36,15 @@ export default function ViewCollections() {
     return () => {
       isCurrent = false;
     };
-  }, []);
+  }, [isLoggedIn]);
+
+  const handleCreateCollection = () => {
+    if (!isLoggedIn) {
+      window.location.href = '/';
+      return;
+    }
+    setIsCreateCollectionOpen(true);
+  };
 
   return (
     <main className="flex h-screen flex-col overflow-hidden bg-[#F8F9FE] dark:bg-[#0d1117]">
@@ -41,7 +54,7 @@ export default function ViewCollections() {
       <div className="flex min-h-0 flex-1 overflow-hidden">
         <Sidebar
           onCreatePin={() => setIsCreatePinOpen(true)}
-          onCreateCollection={() => setIsCreateCollectionOpen(true)}
+          onCreateCollection={handleCreateCollection}
         />
 
         <section className="min-h-0 min-w-0 flex-1 overflow-y-auto p-6 md:p-10" aria-labelledby="collections-heading">
@@ -50,12 +63,18 @@ export default function ViewCollections() {
               My Collections
             </Typography>
 
-            {isLoading && <p className="mt-6 text-sm text-slate-500">Loading your collections…</p>}
-            {error && <p role="alert" className="mt-6 text-sm text-red-600">{error}</p>}
-            {!isLoading && !error && collections.length === 0 && (
+            {!isLoggedIn && (
+              <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 dark:border-[#30363d] dark:bg-[#161b22]">
+                <p className="text-sm text-slate-600 dark:text-slate-300">You need to be logged in to view or create your collections.</p>
+                <a href="/" className="mt-4 inline-flex rounded-xl bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-700">Log in</a>
+              </div>
+            )}
+            {isLoggedIn && isLoading && <p className="mt-6 text-sm text-slate-500">Loading your collections…</p>}
+            {isLoggedIn && error && <p role="alert" className="mt-6 text-sm text-red-600">{error}</p>}
+            {isLoggedIn && !isLoading && !error && collections.length === 0 && (
               <p className="mt-6 text-sm text-slate-500">You don’t have any collections yet.</p>
             )}
-            {!isLoading && !error && collections.length > 0 && (
+            {isLoggedIn && !isLoading && !error && collections.length > 0 && (
             <div className={`mt-6 flex flex-col ${stackSpacing[layout]}`}>
               {collections.map((collection) => (
                 <Card
@@ -89,7 +108,7 @@ export default function ViewCollections() {
         </section>
 
         {isCreatePinOpen && <CreatePin onClose={() => setIsCreatePinOpen(false)} />}
-        {isCreateCollectionOpen && (
+        {isLoggedIn && isCreateCollectionOpen && (
           <CreateCollection
             onClose={() => setIsCreateCollectionOpen(false)}
             onSave={(savedCollection) => setCollections((current) => [
