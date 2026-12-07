@@ -129,6 +129,7 @@ export type Database = {
         Row: {
           description: string | null
           id: string
+          image_url: string | null
           owner_id: string
           title: string
           visibility: string
@@ -136,6 +137,7 @@ export type Database = {
         Insert: {
           description?: string | null
           id: string
+          image_url?: string | null
           owner_id: string
           title: string
           visibility?: string
@@ -143,6 +145,7 @@ export type Database = {
         Update: {
           description?: string | null
           id?: string
+          image_url?: string | null
           owner_id?: string
           title?: string
           visibility?: string
@@ -163,6 +166,7 @@ export type Database = {
           description: string | null
           ends_at: string | null
           id: string
+          image_url: string | null
           is_all_day: boolean
           latitude: number | null
           location_name: string | null
@@ -176,6 +180,7 @@ export type Database = {
           description?: string | null
           ends_at?: string | null
           id: string
+          image_url?: string | null
           is_all_day?: boolean
           latitude?: number | null
           location_name?: string | null
@@ -189,6 +194,7 @@ export type Database = {
           description?: string | null
           ends_at?: string | null
           id?: string
+          image_url?: string | null
           is_all_day?: boolean
           latitude?: number | null
           location_name?: string | null

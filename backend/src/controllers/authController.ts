@@ -13,7 +13,7 @@ function isNonEmptyString(value: unknown): value is string {
 
 function authResponse(session: Session, username: string) {
   return {
-    user: { id: session.user.id, username, email: session.user.email ?? null },
+    user: { id: session.user.id, username },
     access_token: session.access_token,
     refresh_token: session.refresh_token,
     expires_at: session.expires_at,

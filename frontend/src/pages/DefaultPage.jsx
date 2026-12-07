@@ -33,7 +33,7 @@ export default function DefaultPage({isMyPinOpen}) {
                     const publicCollections = await apiPublicJson('/collections');
                     const pinsByCollection = await Promise.all(
                         publicCollections.map((collection) =>
-                            apiPublicJson(`/pins/public/collection/${collection.id}`)
+                            apiPublicJson(`/pins/collection/${collection.id}`)
                         )
                     );
                     if (!isCurrent) return;

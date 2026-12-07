@@ -18,7 +18,7 @@ export default function AccountTab({ onLogout }) {
   const [form, setForm] = useState(() => {
     const user = readAuthSession()?.user;
     return {
-      email: user?.email ?? '',
+      email: '',
       username: user?.username ?? '',
     };
   });

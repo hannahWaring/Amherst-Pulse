@@ -68,7 +68,7 @@ export default function CollectionPage({ collectionId }) {
   }, [collectionId]);
 
   const currentUser = readAuthSession()?.user;
-  const canEditCollection = collection?.can_edit === true || collection?.owner_id === currentUser?.id ||
+  const canEditCollection = collection?.owner_id === currentUser?.id ||
     collection?.ownerUsername === currentUser?.username;
   const backHref = new URLSearchParams(window.location.search).get('from') === 'collections'
     ? '/collections'

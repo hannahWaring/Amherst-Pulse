@@ -22,7 +22,7 @@ export async function createCollection(
     const user = req.user!;
     // req.body is undefined in Express 5 when no JSON body was sent.
     const body = req.body ?? {};
-    const collection = await collectionService.createCollection(user.id, body);
+    const collection = await collectionService.createCollection(user.id, body,req.file);
     res.status(201).json(collection);
   } catch (error) {
     next(error);
@@ -75,7 +75,10 @@ export async function getCollection(
       return;
     }
 
-    const collection = await collectionService.getCollectionById(id, req.user!.id);
+    const collection = await collectionService.getCollectionById(
+      id,
+      req.user?.id,
+    );
     res.status(200).json(collection);
   } catch (error) {
     next(error);
@@ -98,7 +101,7 @@ export async function updateCollection(
 
     // req.body is undefined in Express 5 when no JSON body was sent.
     const body = req.body ?? {};
-    const collection = await collectionService.updateCollection(id, req.user!.id, body);
+    const collection = await collectionService.updateCollection(req.user!.id, id, body,req.file);
     res.status(200).json(collection);
   } catch (error) {
     next(error);
@@ -119,7 +122,7 @@ export async function deleteCollection(
       return;
     }
 
-    await collectionService.deleteCollection(id);
+    await collectionService.deleteCollection(req.user!.id, id);
     res.status(204).end();
   } catch (error) {
     next(error);
@@ -188,7 +191,7 @@ export async function removePin(
   }
 }
 
-// GET / — list all public collections
+// Get all public collections (no login needed)
 export async function listPublic(
   _req: Request,
   res: Response,
@@ -200,14 +203,4 @@ export async function listPublic(
   } catch (error) {
     next(error);
   }
-}
-
-// POST /:id/share — share a collection with a user by user id or username (not implemented yet)
-export async function share(_req: Request, res: Response): Promise<void> {
-  res.status(501).json({ error: "Not implemented" });
-}
-
-// DELETE /:id/revoke — revoke a user's access to a collection (not implemented yet)
-export async function revoke(_req: Request, res: Response): Promise<void> {
-  res.status(501).json({ error: "Not implemented" });
 }
