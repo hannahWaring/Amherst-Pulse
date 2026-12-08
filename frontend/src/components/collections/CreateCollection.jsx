@@ -15,6 +15,9 @@ import {
 import { apiJson } from "../../api";
 
 const phases = ["Basic Info", "Add Pins", "Sharing"];
+// Matches what the backend accepts for collection images.
+const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
 export default function CreateCollection({ onClose, mode = "create", collection, onSave }) {
   const isEditing = mode === "edit";
@@ -29,6 +32,7 @@ export default function CreateCollection({ onClose, mode = "create", collection,
   const [title, setTitle] = useState(initialValues.title);
   const [description, setDescription] = useState(initialValues.description);
   const [image, setImage] = useState(initialValues.image);
+  const [imageFile, setImageFile] = useState(null);
   const [pinQuery, setPinQuery] = useState("");
   const [selectedPins, setSelectedPins] = useState(initialValues.pinKeys);
   const [visibility, setVisibility] = useState(initialValues.visibility);
@@ -70,14 +74,24 @@ export default function CreateCollection({ onClose, mode = "create", collection,
 
   const handleImageChange = (event) => {
     const file = event.target.files?.[0];
+    event.target.value = "";
     if (!file) return;
+    if (!IMAGE_TYPES.includes(file.type)) {
+      setSaveError("Cover photo must be a JPG, PNG or WebP image.");
+      return;
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      setSaveError("Cover photo must be 5 MB or smaller.");
+      return;
+    }
+    setSaveError("");
+    setImageFile(file);
 
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === "string") setImage(reader.result);
     };
     reader.readAsDataURL(file);
-    event.target.value = "";
   };
 
   const handleNext = () => {
@@ -86,6 +100,26 @@ export default function CreateCollection({ onClose, mode = "create", collection,
   const handleBack = () => {
     setPhase((prevPhase) => prevPhase - 1);
   };
+  // Send the cover photo as multipart form data when one was picked; otherwise plain JSON.
+  const buildCollectionRequest = () => {
+    if (!imageFile) {
+      return {
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: title.trim(),
+          description: description.trim() || null,
+          visibility,
+        }),
+      };
+    }
+    const formData = new FormData();
+    formData.append("title", title.trim());
+    formData.append("description", description.trim());
+    formData.append("visibility", visibility);
+    formData.append("image", imageFile);
+    return { body: formData };
+  };
+
   const handleSave = async () => {
     setSaveError("");
     if (title.trim().length < 3 || title.trim().length > 200) {
@@ -99,18 +133,13 @@ export default function CreateCollection({ onClose, mode = "create", collection,
         isEditing ? `/collections/${collection.id}` : "/collections",
         {
           method: isEditing ? "PATCH" : "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            title: title.trim(),
-            description: description.trim() || null,
-            visibility,
-          }),
+          ...buildCollectionRequest(),
         }
       );
       onSave?.({
         ...collection,
         ...savedCollection,
-        image_url: image || savedCollection.image_url || collection?.image_url || null,
+        image_url: savedCollection.image_url ?? collection?.image_url ?? null,
       });
       setPhase(0);
       onClose();
@@ -137,7 +166,7 @@ export default function CreateCollection({ onClose, mode = "create", collection,
             </span>
             <input
               type="file"
-              accept="image/*"
+              accept="image/jpeg,image/png,image/webp"
               aria-label="Upload a collection cover photo"
               onChange={handleImageChange}
               className="sr-only"
