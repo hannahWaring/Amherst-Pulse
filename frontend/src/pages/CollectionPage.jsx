@@ -30,6 +30,57 @@ export default function CollectionPage({ collectionId }) {
   const [collection, setCollection] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
+  const [isAddPinOpen, setIsAddPinOpen] = useState(false);
+  const [availablePins, setAvailablePins] = useState([]);
+  const [isLoadingAvailablePins, setIsLoadingAvailablePins] = useState(false);
+  const [addingPinId, setAddingPinId] = useState(null);
+  const [addPinError, setAddPinError] = useState('');
+
+async function openAddPins() {
+  setIsAddPinOpen(true);
+  setIsLoadingAvailablePins(true);
+  setAvailablePins([]);
+  setAddPinError('');
+
+  try {
+    const myPins = await apiJson('/pins/mine');
+    setAvailablePins(myPins);
+  } catch (error) {
+    setAddPinError(error.message || 'Could not load your pins.');
+  } finally {
+    setIsLoadingAvailablePins(false);
+  }
+}
+
+async function addExistingPin(pin) {
+  if (addingPinId) return;
+
+  setAddingPinId(pin.id);
+  setAddPinError('');
+
+  try {
+    await apiJson(`/collections/${collectionId}/addPin`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pin_id: pin.id }),
+    });
+
+    setCollection((current) => {
+      if (!current || current.pins?.some((item) => item.id === pin.id)) {
+        return current;
+      }
+
+      return {
+        ...current,
+        pins: [...(current.pins ?? []), toCollectionPin(pin)],
+      };
+    });
+  } catch (error) {
+    setAddPinError(error.message || 'Could not add this pin.');
+  } finally {
+    setAddingPinId(null);
+  }
+}
 
   useEffect(() => {
     let isCurrent = true;
@@ -147,6 +198,82 @@ export default function CollectionPage({ collectionId }) {
 
                 {/* Pins list */}
                 <div className="mt-6">
+                  {canEditCollection && isUuid(collectionId) && (
+  <div className="mb-4">
+    <button
+      type="button"
+      onClick={openAddPins}
+      className="rounded-xl bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-700"
+    >
+      Add existing pin
+    </button>
+
+    {isAddPinOpen && (
+      <div className="mt-3 rounded-xl border border-slate-200 bg-white p-4">
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="font-semibold text-[#1f2757]">
+            Choose from My Pins
+          </h3>
+          <button
+            type="button"
+            onClick={() => setIsAddPinOpen(false)}
+            className="text-sm text-slate-600"
+          >
+            Close
+          </button>
+        </div>
+
+        {isLoadingAvailablePins && (
+          <p className="mt-3 text-sm text-slate-500">
+            Loading your pins...
+          </p>
+        )}
+
+        {addPinError && (
+          <p role="alert" className="mt-3 text-sm text-red-600">
+            {addPinError}
+          </p>
+        )}
+
+        {!isLoadingAvailablePins && !addPinError &&
+          availablePins.length === 0 && (
+            <p className="mt-3 text-sm text-slate-500">
+              No pins yet. Create a pin first.
+            </p>
+          )}
+
+        <ul className="mt-3 space-y-2">
+          {availablePins.map((pin) => {
+            const isAdded = collection.pins?.some(
+              (item) => item.id === pin.id
+            );
+
+            return (
+              <li
+                key={pin.id}
+                className="flex items-center justify-between gap-3"
+              >
+                <span className="text-sm text-slate-700">
+                  {pin.title}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => addExistingPin(pin)}
+                  disabled={isAdded || addingPinId !== null}
+                  className="rounded-lg border border-slate-200 px-3 py-2 text-sm disabled:opacity-50"
+                >
+                  {isAdded
+                    ? 'Added'
+                    : addingPinId === pin.id ? 'Adding...' : 'Add'}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    )}
+  </div>
+)}
                   <Typography component="h2" variant="h6" sx={{ fontWeight: 700, color: '#1f2757' }}>
                     Pins ({collection.pins?.length ?? 0})
                   </Typography>
