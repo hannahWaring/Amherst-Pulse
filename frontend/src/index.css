@@ -31,3 +31,64 @@ body {
 #root {
   min-height: 100vh;
 }
+
+.dark main {
+  background-color: #0d1117;
+  color-scheme: dark;
+}
+
+.dark [class~="bg-white"] {
+  background-color: #161b22;
+}
+
+.dark .MuiPaper-root {
+  background-color: #161b22;
+  color: #e2e8f0;
+}
+
+.dark .MuiTypography-root {
+  color: #e2e8f0;
+}
+
+.dark [class~="text-[#1f2757]"] {
+  color: #f1f5f9 !important;
+}
+
+.dark [class~="text-slate-700"] {
+  color: #e2e8f0 !important;
+}
+
+.dark [class~="text-slate-600"] {
+  color: #cbd5e1 !important;
+}
+
+.dark [class~="border-slate-200"] {
+  border-color: #374151;
+}
+
+[data-high-contrast="true"] .text-slate-400,
+[data-high-contrast="true"] .text-slate-500 {
+  color: #334155 !important;
+}
+
+.dark[data-high-contrast="true"] .text-slate-400,
+.dark[data-high-contrast="true"] .text-slate-500 {
+  color: #f1f5f9 !important;
+}
+
+[data-high-contrast="true"] .border-slate-200 {
+  border-color: #64748b !important;
+}
+
+.dark[data-high-contrast="true"] .border-slate-200 {
+  border-color: #cbd5e1 !important;
+}
+
+[data-reduced-motion="true"] *,
+[data-reduced-motion="true"] *::before,
+[data-reduced-motion="true"] *::after {
+  scroll-behavior: auto !important;
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}

@@ -1,41 +1,40 @@
-import React, { useState } from 'react';
+import React, { useContext, useEffect, useState } from 'react';
 import { Card, CardContent, CardMedia, Typography } from '@mui/material';
 import Navbar from '../components/Navbar';
 import Sidebar from '../components/Sidebar';
 import CreatePin from '../components/pins/CreatePin';
 import CreateCollection from '../components/collections/CreateCollection';
-
-const collections = [
-  {
-    id: 1,
-    title: 'Hiking Events',
-    rso: 'UMOC',
-    description: 'Upcoming events with UMOC.',
-    image: '/isometric-3d-map.png',
-  },
-  {
-    id: 2,
-    title: 'Math Events',
-    rso: 'Recreational Math Club',
-    description: 'Lectures and PSETs.',
-    image: '/isometric-3d-map.png',
-  },
-  {
-    id: 3,
-    title: 'Best Views',
-
-    description: 'Outdoor spots with a great view.',
-    image: '/isometric-3d-map.png',
-  },
-  
-];
+import { LayoutContext, stackSpacing } from '../components/settings/LayoutContext';
+import { apiJson } from '../api';
 
 export default function ViewCollections() {
   const [isCreatePinOpen, setIsCreatePinOpen] = useState(false);
   const [isCreateCollectionOpen, setIsCreateCollectionOpen] = useState(false);
+  const [collections, setCollections] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState('');
+  const layout = useContext(LayoutContext);
+
+  useEffect(() => {
+    let isCurrent = true;
+    apiJson('/collections/mine')
+      .then((items) => {
+        if (isCurrent) setCollections(items);
+      })
+      .catch((requestError) => {
+        if (isCurrent) setError(requestError.message);
+      })
+      .finally(() => {
+        if (isCurrent) setIsLoading(false);
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, []);
 
   return (
-    <main className="flex h-screen flex-col overflow-hidden bg-[#F8F9FE]">
+    <main className="flex h-screen flex-col overflow-hidden bg-[#F8F9FE] dark:bg-[#0d1117]">
       <div className="shrink-0">
         <Navbar />
       </div>
@@ -51,7 +50,13 @@ export default function ViewCollections() {
               My Collections
             </Typography>
 
-            <div className="mt-6 flex flex-col gap-4">
+            {isLoading && <p className="mt-6 text-sm text-slate-500">Loading your collections…</p>}
+            {error && <p role="alert" className="mt-6 text-sm text-red-600">{error}</p>}
+            {!isLoading && !error && collections.length === 0 && (
+              <p className="mt-6 text-sm text-slate-500">You don’t have any collections yet.</p>
+            )}
+            {!isLoading && !error && collections.length > 0 && (
+            <div className={`mt-6 flex flex-col ${stackSpacing[layout]}`}>
               {collections.map((collection) => (
                 <Card
                   key={collection.id}
@@ -61,7 +66,7 @@ export default function ViewCollections() {
                 >
                   <CardMedia
                     component="img"
-                    image={collection.image}
+                    image="/isometric-3d-map.png"
                     alt={collection.title}
                     sx={{ width: { xs: '100%', sm: 200 }, height: { xs: 180, sm: 160 }, objectFit: 'cover' }}
                   />
@@ -70,7 +75,7 @@ export default function ViewCollections() {
                       {collection.title}
                     </Typography>
                     <Typography variant="subtitle2" sx={{ mt: 0.5, color: '#6b4df6', fontWeight: 600 }}>
-                      {collection.rso}
+                      {collection.visibility}
                     </Typography>
                     <Typography variant="body2" sx={{ mt: 1.5, color: 'text.secondary', lineHeight: 1.6 }}>
                       {collection.description}
@@ -79,11 +84,20 @@ export default function ViewCollections() {
                 </Card>
               ))}
             </div>
+            )}
           </div>
         </section>
 
         {isCreatePinOpen && <CreatePin onClose={() => setIsCreatePinOpen(false)} />}
-        {isCreateCollectionOpen && <CreateCollection onClose={() => setIsCreateCollectionOpen(false)} />}
+        {isCreateCollectionOpen && (
+          <CreateCollection
+            onClose={() => setIsCreateCollectionOpen(false)}
+            onSave={(savedCollection) => setCollections((current) => [
+              ...current.filter((item) => item.id !== savedCollection.id),
+              savedCollection,
+            ])}
+          />
+        )}
       </div>
     </main>
   );

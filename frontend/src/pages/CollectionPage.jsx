@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useContext, useEffect, useState } from 'react';
 import { Card, CardContent, CardMedia, Typography } from '@mui/material';
 import { ArrowLeft, MapPin, Pencil } from 'lucide-react';
 import Navbar from '../components/Navbar';
@@ -7,28 +7,76 @@ import MapGGAPI from '../components/map_gg_api';
 import CreatePin from '../components/pins/CreatePin';
 import CreateCollection from '../components/collections/CreateCollection';
 import { publicCollections } from '../data/publicCollections';
+import { LayoutContext, rowSpacing, stackSpacing } from '../components/settings/LayoutContext';
+import { apiJson, readAuthSession } from '../api';
+
+const isUuid = (value) =>
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+
+const toCollectionPin = (pin) => ({
+  ...pin,
+  key: pin.id,
+  name: pin.title,
+  location: pin.location_name ?? '',
+  lat: pin.latitude,
+  lng: pin.longitude,
+});
 
 export default function CollectionPage({ collectionId }) {
+  const layout = useContext(LayoutContext);
   const [isCreatePinOpen, setIsCreatePinOpen] = useState(false);
   const [isCreateCollectionOpen, setIsCreateCollectionOpen] = useState(false);
   const [isEditCollectionOpen, setIsEditCollectionOpen] = useState(false);
-  const [collection, setCollection] = useState(() =>
-    publicCollections.find((item) => item.id === collectionId)
-  );
+  const [collection, setCollection] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    setCollection(publicCollections.find((item) => item.id === collectionId));
+    let isCurrent = true;
+    setIsLoading(true);
+    setError('');
+
+    if (!isUuid(collectionId)) {
+      setCollection(publicCollections.find((item) => String(item.id) === String(collectionId)) ?? null);
+      setIsLoading(false);
+      return () => { isCurrent = false; };
+    }
+
+    Promise.all([
+      apiJson(`/collections/${collectionId}`),
+      apiJson(`/pins/collection/${collectionId}`),
+    ])
+      .then(([collectionData, pins]) => {
+        if (isCurrent) {
+          setCollection({
+            ...collectionData,
+            image: '/isometric-3d-map.png',
+            pins: pins.map(toCollectionPin),
+          });
+        }
+      })
+      .catch((requestError) => {
+        if (isCurrent) setError(requestError.message);
+      })
+      .finally(() => {
+        if (isCurrent) setIsLoading(false);
+      });
+
+    return () => {
+      isCurrent = false;
+    };
   }, [collectionId]);
 
-  const currentUsername = 'janedoe';
-  const canEditCollection = collection?.ownerUsername === currentUsername;
+  const currentUser = readAuthSession()?.user;
+  const canEditCollection = collection?.owner_id === currentUser?.id ||
+    collection?.ownerUsername === currentUser?.username;
   const backHref = new URLSearchParams(window.location.search).get('from') === 'collections'
     ? '/collections'
     : '/explore';
   const backLabel = backHref === '/collections' ? 'Back to My Collections' : 'Back to Explore';
 
   return (
-    <main className="flex h-screen flex-col overflow-hidden bg-[#F8F9FE]">
+    <main className="flex h-screen flex-col overflow-hidden bg-[#F8F9FE] dark:bg-[#0d1117]">
       <div className="shrink-0">
         <Navbar />
       </div>
@@ -50,7 +98,11 @@ export default function CollectionPage({ collectionId }) {
               {backLabel}
             </a>
 
-            {!collection ? (
+            {isLoading ? (
+              <p className="mt-10 text-center text-sm font-medium text-slate-500">Loading collection…</p>
+            ) : error ? (
+              <p role="alert" className="mt-10 text-center text-sm font-medium text-red-600">{error}</p>
+            ) : !collection ? (
               <p className="mt-10 text-center text-sm font-medium text-slate-500">
                 Collection not found
               </p>
@@ -83,11 +135,6 @@ export default function CollectionPage({ collectionId }) {
                         </button>
                       )}
                     </div>
-                    {collection.rso && (
-                      <Typography variant="subtitle1" sx={{ mt: 0.5, color: '#6b4df6', fontWeight: 600 }}>
-                        {collection.rso}
-                      </Typography>
-                    )}
                     <Typography variant="body1" sx={{ mt: 1.5, color: 'text.secondary', lineHeight: 1.6 }}>
                       {collection.description}
                     </Typography>
@@ -97,13 +144,13 @@ export default function CollectionPage({ collectionId }) {
                 {/* Pins list */}
                 <div className="mt-6">
                   <Typography component="h2" variant="h6" sx={{ fontWeight: 700, color: '#1f2757' }}>
-                    Pins ({collection.pins.length})
+                    Pins ({collection.pins?.length ?? 0})
                   </Typography>
-                  <ul className="mt-3 flex flex-col gap-3">
-                    {collection.pins.map((pin) => (
+                  <ul className={`mt-3 flex flex-col ${stackSpacing[layout]}`}>
+                    {(collection.pins ?? []).map((pin) => (
                       <li
                         key={pin.id}
-                        className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3"
+                        className={`flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 ${rowSpacing[layout]}`}
                       >
                         <MapPin className="h-5 w-5 shrink-0 text-[#6b4df6]" />
                         <div>
@@ -122,12 +169,14 @@ export default function CollectionPage({ collectionId }) {
           {collection && (
             <div className="h-96 shrink-0 border-t border-slate-200 lg:h-auto lg:flex-1 lg:border-l lg:border-t-0">
               <MapGGAPI
-                pins={collection.pins.map((pin) => ({
+                pins={(collection.pins ?? [])
+                  .filter((pin) => typeof pin.lat === 'number' && typeof pin.lng === 'number')
+                  .map((pin) => ({
                   id: pin.id,
                   latitude: pin.lat,
                   longitude: pin.lng,
                   color: '#6b4df6',
-                }))}
+                  }))}
               />
             </div>
           )}

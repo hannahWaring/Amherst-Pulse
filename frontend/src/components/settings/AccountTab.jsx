@@ -2,26 +2,26 @@ import { useRef, useState } from 'react';
 import { Camera, KeyRound, LogOut, Trash2, UserCircle } from 'lucide-react';
 import ChangePasswordModal from './ChangePasswordModal';
 import DeleteAccountModal from './DeleteAccountModal';
-
-const mockUser = {
-  name: 'Jane Doe',
-  email: 'jane@umass.edu',
-  username: 'janedoe',
-};
+import { readAuthSession } from '../../api';
 
 const accountFields = [
-  { id: 'name', label: 'Name', type: 'text' },
-  { id: 'email', label: 'Email', type: 'email' },
   { id: 'username', label: 'Username', type: 'text' },
+  { id: 'email', label: 'Email', type: 'email' },
 ];
 
 const secondaryButton =
   'flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-[#30363d] dark:text-slate-200 dark:hover:bg-white/5';
 
-export default function AccountTab() {
+export default function AccountTab({ onLogout }) {
   const fileInputRef = useRef(null);
   const [photoUrl, setPhotoUrl] = useState(null);
-  const [form, setForm] = useState(mockUser);
+  const [form, setForm] = useState(() => {
+    const user = readAuthSession()?.user;
+    return {
+      email: '',
+      username: user?.username ?? '',
+    };
+  });
   const [isSaved, setIsSaved] = useState(false);
   const [isPasswordOpen, setIsPasswordOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
@@ -113,7 +113,7 @@ export default function AccountTab() {
           <KeyRound className="h-4 w-4" />
           Change password
         </button>
-        <button type="button" className={secondaryButton}>
+        <button type="button" onClick={onLogout} className={secondaryButton}>
           <LogOut className="h-4 w-4" />
           Log out
         </button>

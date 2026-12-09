@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {House, Compass, MapPin, Folder, Plus, ChevronDown, Settings} from 'lucide-react';
-import { publicCollections } from '../data/publicCollections';
 
 const menuItems = [
     {label: 'Home', icon: House, route: "/home"},
@@ -14,10 +13,11 @@ const menuItems = [
 export default function Sidebar({
     onCreatePin,
     onCreateCollection,
-    selectedCollectionIds = publicCollections.map((collection) => collection.id),
+    collections = [],
+    selectedCollectionIds = [],
     onCollectionToggle,
-    selectedRso = '',
-    onRsoChange,
+    showFilters = true,
+    collectionsHeading = 'My Collections',
 }) {
     const currentPath = window.location.pathname;
     const isCollectionsPage = currentPath.startsWith('/collections');
@@ -88,35 +88,13 @@ export default function Sidebar({
   )}
 </div>
 
-            {!isCollectionsPage && !isSettingsPage && !isExplorePage && <>
+            {showFilters && !isCollectionsPage && !isSettingsPage && !isExplorePage && collections.length > 0 && <>
             <div className = "mt-10">
-                 <h3 className="mb-4 text-sm font-bold text-[#1f2757]">
-                    Filters
-                 </h3>
-
-                 <label className = "mb-2 block text-xs font-semibold text-slate-600">
-                    RSO/Organization
-                 </label>
-
-                 <select
-                    value={selectedRso}
-                    onChange={(event) => onRsoChange?.(event.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm text-slate-700"
-                 >
-                    <option value="">All RSOs</option>
-                    {[...new Set(publicCollections.map((collection) => collection.rso).filter(Boolean))].map((rso) => (
-                        <option key={rso} value={rso}>{rso}</option>
-                    ))}
-                 </select>
-            </div>
-
-            {/*Collections */}
-            <div className = "mt-8">
                 <h3 className="mb-4 text-sm font-bold text-[#1f2757]">
-                    My Collections
+                    {collectionsHeading}
                 </h3>
 
-                {publicCollections.map((collection) => (
+                {collections.map((collection, index) => (
                     <label
                         key={collection.id}
       className="mb-3 flex cursor-pointer items-center gap-3 text-sm text-slate-700"
@@ -125,7 +103,7 @@ export default function Sidebar({
                             type="checkbox"
                             checked={selectedCollectionIds.includes(collection.id)}
                             onChange={() => onCollectionToggle?.(collection.id)}
-                            style={{ accentColor: collection.color }}
+                            style={{ accentColor: ['#6b4df6', '#14b8a6', '#f97316', '#fbbf24'][index % 4] }}
                         />
                         {collection.title}
                     </label>

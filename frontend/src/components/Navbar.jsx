@@ -20,7 +20,7 @@ export default function Navbar() {
                 <Search className="h-5 w-5 text-slate-400" />
                 <input 
                 type = "text"
-                placeholder = "Search pins, collections or RSOs.."
+                placeholder = "Search pins and collections..."
                 className = "w-full bg-transparent text-sm text-slate-700 outline-none placeholder:text-slate-400 dark:text-slate-200"
               />
               </div>

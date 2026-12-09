@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import Toggle from './Toggle';
 import SettingRow from './SettingRow';
 import { DEFAULT_FONT_SIZE } from './fontSize';
@@ -37,10 +36,11 @@ export default function AppearanceTab({
   onLayoutChange,
   fontSize,
   onFontSizeChange,
+  highContrast,
+  onHighContrastChange,
+  reducedMotion,
+  onReducedMotionChange,
 }) {
-  const [highContrast, setHighContrast] = useState(false);
-  const [reducedMotion, setReducedMotion] = useState(false);
-
   const handleFontSizeChange = (event) => {
     const value = Number(event.target.value);
     const isNearDefault = Math.abs(value - DEFAULT_FONT_SIZE) < SNAP_DISTANCE;
@@ -81,10 +81,10 @@ export default function AppearanceTab({
           </div>
         </SettingRow>
         <SettingRow label="High contrast">
-          <Toggle label="High contrast" checked={highContrast} onChange={setHighContrast} />
+          <Toggle label="High contrast" checked={highContrast} onChange={onHighContrastChange} />
         </SettingRow>
         <SettingRow label="Reduced motion">
-          <Toggle label="Reduced motion" checked={reducedMotion} onChange={setReducedMotion} />
+          <Toggle label="Reduced motion" checked={reducedMotion} onChange={onReducedMotionChange} />
         </SettingRow>
       </div>
     </div>
