@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { MapPin, Compass, ArrowRight, X, Eye, EyeOff } from "lucide-react";
+import { MapPin, Compass, Eye, EyeOff } from "lucide-react";
+import { API_BASE_URL, saveAuthSession } from "../api";
 
 const pins = [
   { top: "38%", left: "18%", color: "#14b8a6" },
@@ -8,8 +9,8 @@ const pins = [
   { top: "58%", left: "82%", color: "#f97316" },
 ];
 
-export default function WelcomePage({ onGetStarted, onAuthenticated }) {
-  const [showLogin, setShowLogin] = useState(false);
+export default function WelcomePage({ onGetStarted }) {
+  const [showLogin, setShowLogin] = useState(true);
   const [isSignUp, setIsSignUp] = useState(false);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -30,54 +31,32 @@ export default function WelcomePage({ onGetStarted, onAuthenticated }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (isSubmitting) return;
-
     if (!username.trim() || !password) {
-        setError("Please enter your username and password.");
-        return;
+      setError("Please enter your username and password.");
+      return;
     }
-
-    setIsSubmitting(true);
     setError("");
-
+    setIsSubmitting(true);
     try {
-        const apiBaseUrl =
-            import.meta.env.VITE_API_URL ?? "http://localhost:3000";
+      const response = await fetch(`${API_BASE_URL}/auth/${isSignUp ? "signup" : "login"}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: username.trim(), password }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(result.error?.message || "Unable to sign in. Please try again.");
+      }
 
-        const endpoint = isSignUp ? "/auth/signup" : "/auth/login";
-
-        const response = await fetch(`${apiBaseUrl}${endpoint}`, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-                username: username.trim(),
-                password,
-            }),
-        });
-
-        const data = await response.json();
-
-        if (!response.ok) {
-            const message =
-                typeof data.error === "string"
-                    ? data.error
-                    : data.error?.message;
-
-            throw new Error(message || `Sign-in failed (${response.status}).`);
-        }
-
-        if (!data.access_token) {
-            throw new Error("The server did not return an access token.");
-        }
-
-        onAuthenticated(data);
-    } catch (err) {
-        setError(err.message || "Could not connect to the server.");
+      saveAuthSession(result);
+      closeLogin();
+      onGetStarted?.();
+    } catch (requestError) {
+      setError(requestError.message || "Unable to connect to the server. Please try again.");
     } finally {
-        setIsSubmitting(false);
+      setIsSubmitting(false);
     }
-};
+  };
 
   return (
     <main className="relative min-h-screen overflow-hidden bg-[#f5f3ff]">
@@ -152,7 +131,7 @@ export default function WelcomePage({ onGetStarted, onAuthenticated }) {
                 style={{ color: "#1f2757" }}
                 className="text-base font-bold leading-snug md:text-lg"
               >
-                Events, RSO activities.
+                Events and club activities.
               </h2>
 
               <p className="mt-1 text-sm font-medium text-slate-500">
@@ -161,14 +140,6 @@ export default function WelcomePage({ onGetStarted, onAuthenticated }) {
             </div>
           </div>
 
-          {/* Get Started button */}
-          <button
-            type="button"
-            onClick={() => setShowLogin(true)}
-            className="fixed left-1/2 top-1/2 z-30 flex -translate-x-1/2 -translate-y-1/2 items-center gap-3 rounded-2xl bg-white px-9 py-5 text-xl font-bold text-[#6b4df6] shadow-xl transition-transform hover:scale-105"
-          >
-            <span>Get Started</span>
-          </button>
         </div>
       </div>
 
@@ -177,16 +148,6 @@ export default function WelcomePage({ onGetStarted, onAuthenticated }) {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
           {/* Login card */}
           <div className="relative w-full max-w-md rounded-3xl bg-white p-8 shadow-2xl">
-            {/* Close button */}
-            <button
-              type="button"
-              onClick={closeLogin}
-              className="absolute right-5 top-5 rounded-full p-2 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700"
-              aria-label="Close login"
-            >
-              <X className="h-5 w-5" />
-            </button>
-
             {/* Login heading */}
             <div className="mb-8 text-center">
               <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-[#6d28d9] to-[#8b5cf6]">
@@ -268,9 +229,7 @@ export default function WelcomePage({ onGetStarted, onAuthenticated }) {
                 disabled={isSubmitting}
                 className="w-full rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 py-3 font-semibold text-white shadow-lg shadow-indigo-500/25 transition hover:from-indigo-700 hover:to-violet-700"
               >
-                {isSubmitting
-                  ? "Please wait..."
-                  : isSignUp ? "Sign Up" : "Log In"}
+                {isSubmitting ? "Please wait..." : isSignUp ? "Sign Up" : "Log In"}
               </button>
 
               {/* Toggle between log in and sign up */}
@@ -285,7 +244,6 @@ export default function WelcomePage({ onGetStarted, onAuthenticated }) {
                 </button>
               </p>
 
-              {/* Guest option */}
               <div className="relative my-6 flex items-center">
                 <div className="flex-grow border-t border-gray-200"></div>
                 <span className="mx-4 text-sm text-gray-400">OR</span>
@@ -302,6 +260,7 @@ export default function WelcomePage({ onGetStarted, onAuthenticated }) {
               >
                 Continue as Guest
               </button>
+
             </form>
           </div>
         </div>
@@ -309,4 +268,3 @@ export default function WelcomePage({ onGetStarted, onAuthenticated }) {
     </main>
   );
 }
-

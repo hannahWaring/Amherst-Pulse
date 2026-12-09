@@ -1,121 +1,162 @@
-import React, {useState} from 'react';
+import React, {useEffect, useState} from 'react';
 import Navbar from '../components/Navbar';
 import Sidebar from '../components/Sidebar';
 import MapGGAPI from '../components/map_gg_api';
 import CreatePin from '../components/pins/CreatePin';
 import CreateCollection from '../components/collections/CreateCollection';
-import { publicCollections } from '../data/publicCollections';
 import MyPins from './MyPins';
+import { apiJson, apiPublicJson, readAuthSession } from '../api';
 
-export default function DefaultPage({
-    isMyPinOpen,
-    accessToken,
-    apiBaseUrl
-}) {
-
+export default function DefaultPage({isMyPinOpen}) {
+    const isAuthenticated = Boolean(readAuthSession()?.access_token);
     // set const variables to turn on create pin
     const [isCreatePinOpen, setIsCreatePinOpen] = useState(false);
     const [isCreateCollectionOpen, setIsCreateCollectionOpen] = useState(false);
-    const [selectedCollectionIds, setSelectedCollectionIds] = useState(
-        () => publicCollections.map((collection) => collection.id)
-    );
-    const [selectedRso, setSelectedRso] = useState('');
+    const [collections, setCollections] = useState([]);
+    const [pins, setPins] = useState([]);
+    const [selectedCollectionIds, setSelectedCollectionIds] = useState([]);
+    const [isLoadingPins, setIsLoadingPins] = useState(true);
+    const [pinsError, setPinsError] = useState('');
     const [pinsVersion, setPinsVersion] = useState(0);
 
-    const visiblePins = publicCollections
-        .filter((collection) => selectedCollectionIds.includes(collection.id))
-        .filter((collection) => !selectedRso || collection.rso === selectedRso)
-        .flatMap((collection) => collection.pins.map((pin) => ({
-            id: `${collection.id}-${pin.id}`,
-            latitude: pin.lat,
-            longitude: pin.lng,
-            color: collection.color,
-        })));
 
-        // createPin function to Create a Pin -> using POST
-    async function createPin(newPin) {
-        if (!apiBaseUrl || !accessToken) {
-        throw new Error('API connection or login is not available.');
-    }
-    const {date, endDate, startTime, endTime} = newPin;
-    const hasTime = Boolean(date || endDate || startTime || endTime);
-    if (hasTime && !(date && endDate && startTime && endTime)) {
-        throw new Error('Please enter both dates and both times.');
-    }
+    useEffect(() => {
+        if (isMyPinOpen) {
+            setIsLoadingPins(false);
+            return undefined;
+        }
 
-    const start = hasTime ? new Date(`${date}T${startTime}`) : null;
-    const end = hasTime ? new Date(`${endDate}T${endTime}`) : null;
+        let isCurrent = true;
+        setIsLoadingPins(true);
+        setPinsError('');
+        async function loadProfilePins() {
+            try {
+                if (!isAuthenticated) {
+                    const publicCollections = await apiPublicJson('/collections');
+                    const pinsByCollection = await Promise.all(
+                        publicCollections.map((collection) =>
+                            apiPublicJson(`/pins/collection/${collection.id}`)
+                        )
+                    );
+                    if (!isCurrent) return;
 
-    if (
-        hasTime &&
-        (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()))
-    ) {
-        throw new Error('Please enter valid dates and times.');
-    }
+                    const pinsById = new Map();
+                    pinsByCollection.forEach((collectionPins, index) => {
+                        collectionPins.forEach((pin) => {
+                            const existing = pinsById.get(pin.id) ?? { ...pin, collectionIds: [] };
+                            existing.collectionIds.push(publicCollections[index].id);
+                            pinsById.set(pin.id, existing);
+                        });
+                    });
+                    setCollections(publicCollections);
+                    setPins([...pinsById.values()]);
+                    setSelectedCollectionIds(publicCollections.map((collection) => collection.id));
+                    return;
+                }
 
-    if (hasTime && end <= start) {
-        throw new Error('End date and time must be after the start.');
-    }
+                const [myCollections, myPins] = await Promise.all([
+                    apiJson('/collections/mine'),
+                    apiJson('/pins/mine'),
+                ]);
+                const pinsByCollection = await Promise.all(
+                    myCollections.map((collection) => apiJson(`/pins/collection/${collection.id}`))
+                );
+                if (!isCurrent) return;
 
-    const response = await fetch(`${apiBaseUrl}/pins`, {
-        method: 'POST',
-        headers: {
-            Authorization: `Bearer ${accessToken}`,
-            'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-            title: newPin.label,
-            description: newPin.description,
-            starts_at: start ? start.toISOString() : null,
-            ends_at: end ? end.toISOString() : null,
-        }),
-    });
+                const collectionIdsByPin = new Map();
+                pinsByCollection.forEach((collectionPins, index) => {
+                    collectionPins.forEach((pin) => {
+                        const ids = collectionIdsByPin.get(pin.id) ?? [];
+                        ids.push(myCollections[index].id);
+                        collectionIdsByPin.set(pin.id, ids);
+                    });
+                });
 
+                setCollections(myCollections);
+                setPins(myPins.map((pin) => ({
+                    ...pin,
+                    collectionIds: collectionIdsByPin.get(pin.id) ?? [],
+                })));
+                setSelectedCollectionIds(myCollections.map((collection) => collection.id));
+            } catch (requestError) {
+                if (isCurrent) setPinsError(requestError.message);
+            } finally {
+                if (isCurrent) setIsLoadingPins(false);
+            }
+        }
 
-    if (!response.ok) {
-        throw new Error(`Could not create pin (${response.status}).`);
-    }
+        loadProfilePins();
+        return () => {
+            isCurrent = false;
+        };
+    }, [isMyPinOpen, isAuthenticated]);
 
-    const createdPin = await response.json();
-    setPinsVersion((current) => current + 1);
-    return createdPin;
-}
+    const visiblePins = pins
+        .filter((pin) => pin.collectionIds.some((id) => selectedCollectionIds.includes(id)))
+        .filter((pin) => typeof pin.latitude === 'number' && typeof pin.longitude === 'number')
+        .map((pin) => ({
+            id: pin.id,
+            latitude: pin.latitude,
+            longitude: pin.longitude,
+            color: '#6b4df6',
+        }));
 
+    const handlePinSaved = (savedPin) => {
+        setPinsVersion((current) => current + 1);
+        const pinWithCollections = { ...savedPin, collectionIds: savedPin.collectionIds ?? [] };
+        setPins((currentPins) => [
+            ...currentPins.filter((pin) => pin.id !== pinWithCollections.id),
+            pinWithCollections,
+        ]);
+    };
+
+    const handleCollectionSaved = (savedCollection) => {
+        setCollections((current) => [
+            ...current.filter((collection) => collection.id !== savedCollection.id),
+            savedCollection,
+        ]);
+        setSelectedCollectionIds((current) => current.includes(savedCollection.id)
+            ? current
+            : [...current, savedCollection.id]
+        );
+    };
 
     return (
-        <main className = "min-h-screen bg-[#F8F9FE] ">
+        <main className = "min-h-screen bg-[#F8F9FE] dark:bg-[#0d1117]">
             <Navbar />
 
             <div className = "flex">
                 <Sidebar
                     onCreatePin = {() => setIsCreatePinOpen(true)}
                     onCreateCollection = {() => setIsCreateCollectionOpen(true)}
+                    collections={collections}
+                    collectionsHeading={isAuthenticated ? 'My Collections' : 'Public Collections'}
                     selectedCollectionIds={selectedCollectionIds}
                     onCollectionToggle={(collectionId) => setSelectedCollectionIds((current) =>
                         current.includes(collectionId)
                             ? current.filter((id) => id !== collectionId)
                             : [...current, collectionId]
                     )}
-                    selectedRso={selectedRso}
-                    onRsoChange={setSelectedRso}
+                    showFilters={!isMyPinOpen}
                     />
 
             <div className = "flex flex-1 items-center justify-center">
-
                 {isMyPinOpen
                 ? <MyPins
-    accessToken={accessToken}
-    apiBaseUrl={apiBaseUrl}
-    pinsVersion={pinsVersion}
-/>
-                : <MapGGAPI pins={visiblePins} />}
+                pinsVersion={pinsVersion}
+                onPinSaved={handlePinSaved} />
+                : pinsError
+                    ? <p role="alert" className="px-6 text-center text-sm text-red-600">{pinsError}</p>
+                    : isLoadingPins
+                        ? <p className="text-sm text-slate-500">{isAuthenticated ? 'Loading your pins…' : 'Loading public collections…'}</p>
+                        : <MapGGAPI pins={visiblePins} />}
            </div>
 
             {/*Create Pin Modal*/}
             {isCreatePinOpen && (
                 <CreatePin
                 onClose = { () => setIsCreatePinOpen(false)}
-                onSave={createPin} />
+                onSave={handlePinSaved} />
             )}
 
 
@@ -123,6 +164,7 @@ export default function DefaultPage({
             {isCreateCollectionOpen && (
                 <CreateCollection
                     onClose={() => setIsCreateCollectionOpen(false)}
+                    onSave={handleCollectionSaved}
                 />
             )}
         </div>

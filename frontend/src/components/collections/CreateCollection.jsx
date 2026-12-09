@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Upload,
   NotebookText,
@@ -12,7 +12,7 @@ import {
   LockKeyhole,
   UserRoundPlus,
 } from "lucide-react";
-import { publicCollections } from "../../data/publicCollections";
+import { apiJson } from "../../api";
 
 const phases = ["Basic Info", "Add Pins", "Sharing"];
 
@@ -20,7 +20,6 @@ export default function CreateCollection({ onClose, mode = "create", collection,
   const isEditing = mode === "edit";
   const initialValues = useRef({
     title: collection?.title ?? "",
-    rso: collection?.rso ?? "",
     description: collection?.description ?? "",
     image: collection?.image ?? "",
     pinKeys: collection?.pins.map((pin) => pin.key ?? `${collection.id}-${pin.id}`) ?? [],
@@ -28,26 +27,36 @@ export default function CreateCollection({ onClose, mode = "create", collection,
   }).current;
   const [phase, setPhase] = useState(0);
   const [title, setTitle] = useState(initialValues.title);
-  const [rso, setRso] = useState(initialValues.rso);
   const [description, setDescription] = useState(initialValues.description);
   const [image, setImage] = useState(initialValues.image);
   const [pinQuery, setPinQuery] = useState("");
   const [selectedPins, setSelectedPins] = useState(initialValues.pinKeys);
   const [visibility, setVisibility] = useState(initialValues.visibility);
   const [collaboratorQuery, setCollaboratorQuery] = useState("");
+  const [availablePins, setAvailablePins] = useState([]);
+  const [pinLoadError, setPinLoadError] = useState("");
+  const [saveError, setSaveError] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
 
-  const mockPins = publicCollections.flatMap((collection) =>
-    collection.pins.map((pin) => ({
-      ...pin,
-      key: `${collection.id}-${pin.id}`,
-    }))
-  );
-  const filteredPins = mockPins.filter((pin) =>
-    `${pin.name} ${pin.location}`.toLowerCase().includes(pinQuery.trim().toLowerCase())
+  useEffect(() => {
+    let isCurrent = true;
+    apiJson("/pins/mine")
+      .then((pins) => {
+        if (isCurrent) setAvailablePins(pins.map((pin) => ({ ...pin, key: pin.id })));
+      })
+      .catch((error) => {
+        if (isCurrent) setPinLoadError(error.message);
+      });
+    return () => {
+      isCurrent = false;
+    };
+  }, []);
+
+  const filteredPins = availablePins.filter((pin) =>
+    `${pin.title} ${pin.location_name ?? ""}`.toLowerCase().includes(pinQuery.trim().toLowerCase())
   );
   const hasUnsavedChanges =
     title !== initialValues.title ||
-    rso !== initialValues.rso ||
     description !== initialValues.description ||
     image !== initialValues.image ||
     visibility !== initialValues.visibility ||
@@ -77,25 +86,39 @@ export default function CreateCollection({ onClose, mode = "create", collection,
   const handleBack = () => {
     setPhase((prevPhase) => prevPhase - 1);
   };
-  const handleSave = () => {
-    if (isEditing) {
-      const pins = selectedPins
-        .map((key) => mockPins.find((pin) => pin.key === key))
-        .filter(Boolean)
-        .map((pin) => ({ ...pin, id: pin.key }));
+  const handleSave = async () => {
+    setSaveError("");
+    if (title.trim().length < 3 || title.trim().length > 200) {
+      setSaveError("Collection title must be between 3 and 200 characters.");
+      return;
+    }
 
+    setIsSaving(true);
+    try {
+      const savedCollection = await apiJson(
+        isEditing ? `/collections/${collection.id}` : "/collections",
+        {
+          method: isEditing ? "PATCH" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title: title.trim(),
+            description: description.trim() || null,
+            visibility,
+          }),
+        }
+      );
       onSave?.({
         ...collection,
-        title,
-        rso,
-        description,
-        image,
-        pins,
-        visibility,
+        ...savedCollection,
+        image: image || collection?.image || "/isometric-3d-map.png",
       });
+      setPhase(0);
+      onClose();
+    } catch (requestError) {
+      setSaveError(requestError.message || "The collection could not be saved.");
+    } finally {
+      setIsSaving(false);
     }
-    setPhase(0);
-    onClose();
   };
 
   function phase1() {
@@ -144,19 +167,6 @@ export default function CreateCollection({ onClose, mode = "create", collection,
 
           <div>
             <label className="mb-2 block text-sm font-semibold text-[#1f2757]">
-              RSO / Organization
-            </label>
-            <input
-              type="text"
-              value={rso}
-              onChange={(e) => setRso(e.target.value)}
-              placeholder="e.g. Hiking Club"
-              className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-100"
-            />
-          </div>
-
-          <div>
-            <label className="mb-2 block text-sm font-semibold text-[#1f2757]">
               Description
             </label>
 
@@ -190,6 +200,7 @@ export default function CreateCollection({ onClose, mode = "create", collection,
           />
         </div>
         <p className="mt-2 text-xs text-slate-500">Select pins to add them to this collection.</p>
+        {pinLoadError && <p role="alert" className="mt-3 text-sm text-red-600">{pinLoadError}</p>}
         <div className="mt-4 grid max-h-64 grid-cols-1 gap-3 overflow-y-auto sm:grid-cols-2">
           {filteredPins.map((pin) => {
             const isSelected = selectedPins.includes(pin.key);
@@ -207,8 +218,8 @@ export default function CreateCollection({ onClose, mode = "create", collection,
               >
                 <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-violet-600" />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold text-[#1f2757]">{pin.name}</span>
-                  <span className="mt-1 block text-xs text-slate-500">{pin.location}</span>
+                  <span className="block text-sm font-semibold text-[#1f2757]">{pin.title}</span>
+                  <span className="mt-1 block text-xs text-slate-500">{pin.location_name || "No location"}</span>
                 </span>
                 {isSelected && <Check className="h-5 w-5 shrink-0 text-violet-600" />}
               </button>
@@ -352,6 +363,7 @@ export default function CreateCollection({ onClose, mode = "create", collection,
 
         {/* Render Based on Phase*/}
         <div className="mt-6">{renderPhaseContent()}</div>
+        {saveError && <p role="alert" className="mt-4 text-sm text-red-600">{saveError}</p>}
 
         {/* Footer */}
         <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-5">
@@ -376,10 +388,11 @@ export default function CreateCollection({ onClose, mode = "create", collection,
           <button
             type="button"
             onClick={handleSave}
+            disabled={isSaving}
             hidden={phase !== phases.length - 1}
-            className="flex items-center gap-2 rounded-xl bg-violet-600 px-6 py-3 text-sm font-semibold text-white"
+            className="flex items-center gap-2 rounded-xl bg-violet-600 px-6 py-3 text-sm font-semibold text-white disabled:cursor-wait disabled:opacity-60"
           >
-            {isEditing ? "Save Changes" : "Save"}
+            {isSaving ? "Saving…" : isEditing ? "Save Changes" : "Save"}
           </button>
         </div>
       </div>
