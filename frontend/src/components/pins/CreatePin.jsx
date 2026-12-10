@@ -147,7 +147,7 @@ export default function CreatePin({ onClose, mode = 'create', pin, onSave }) {
     date !== (pin?.date ?? initialStart.date) ||
     startTime !== (pin?.startTime ?? initialStart.time) ||
     endTime !== (pin?.endTime ?? initialEnd.time) ||
-    isAllDay !== (pin?.is_all_day ?? false);
+    isAllDay !== (pin?.is_all_day ?? false) ||
     endDate !== (pin?.endDate ?? initialEnd.date);
 
   const handleClose = () => {

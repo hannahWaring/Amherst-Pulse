@@ -30,6 +30,7 @@ export default function CollectionPage({ collectionId }) {
   const [collection, setCollection] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
+
   const [isAddPinOpen, setIsAddPinOpen] = useState(false);
   const [availablePins, setAvailablePins] = useState([]);
   const [isLoadingAvailablePins, setIsLoadingAvailablePins] = useState(false);
