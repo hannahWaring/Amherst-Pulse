@@ -1,36 +1,36 @@
 import { useState } from 'react';
-import { Bell, CircleHelp, Info, Palette, User } from 'lucide-react';
+import { Info, Palette, User } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Sidebar from '../components/Sidebar';
 import CreatePin from '../components/pins/CreatePin';
 import CreateCollection from '../components/collections/CreateCollection';
 import AccountTab from '../components/settings/AccountTab';
-import NotificationsTab from '../components/settings/NotificationsTab';
 import AppearanceTab from '../components/settings/AppearanceTab';
-import HelpTab from '../components/settings/HelpTab';
 import AboutTab from '../components/settings/AboutTab';
-import { LayoutContext } from '../components/settings/LayoutContext';
-import { DEFAULT_FONT_SIZE, textSizeVariables } from '../components/settings/fontSize';
-import useSystemPrefersDark from '../components/settings/useSystemPrefersDark';
+import { usePreferences } from '../preferences';
 
 const tabs = [
   { id: 'account', label: 'Account', icon: User, Content: AccountTab },
-  { id: 'notifications', label: 'Notifications', icon: Bell, Content: NotificationsTab },
   { id: 'appearance', label: 'Appearance & Accessibility', icon: Palette, Content: AppearanceTab },
-  { id: 'help', label: 'Help & Support', icon: CircleHelp, Content: HelpTab },
   { id: 'about', label: 'About', icon: Info, Content: AboutTab },
 ];
 
-export default function SettingsPage() {
+export default function SettingsPage({ onLogout }) {
   const [activeTab, setActiveTab] = useState('account');
-  const [theme, setTheme] = useState('Light');
-  const [layout, setLayout] = useState('Default');
-  const [fontSize, setFontSize] = useState(DEFAULT_FONT_SIZE);
+  const {
+    theme,
+    setTheme,
+    layout,
+    setLayout,
+    fontSize,
+    setFontSize,
+    highContrast,
+    setHighContrast,
+    reducedMotion,
+    setReducedMotion,
+  } = usePreferences();
   const [isCreatePinOpen, setIsCreatePinOpen] = useState(false);
   const [isCreateCollectionOpen, setIsCreateCollectionOpen] = useState(false);
-
-  const systemPrefersDark = useSystemPrefersDark();
-  const isDark = theme === 'Dark' || (theme === 'System' && systemPrefersDark);
 
   const sharedTabProps = {
     theme,
@@ -39,13 +39,16 @@ export default function SettingsPage() {
     onLayoutChange: setLayout,
     fontSize,
     onFontSizeChange: setFontSize,
+    highContrast,
+    onHighContrastChange: setHighContrast,
+    reducedMotion,
+    onReducedMotionChange: setReducedMotion,
+    onLogout,
   };
 
   return (
     <main
-      className={`flex h-screen flex-col overflow-hidden ${
-        isDark ? 'dark bg-[#0d1117]' : 'bg-[#F8F9FE]'
-      }`}
+      className="flex h-screen flex-col overflow-hidden bg-[#F8F9FE] dark:bg-[#0d1117]"
     >
       <div className="shrink-0">
         <Navbar />
@@ -57,7 +60,6 @@ export default function SettingsPage() {
         />
 
         <section
-          style={textSizeVariables(fontSize)}
           className="min-h-0 min-w-0 flex-1 overflow-y-auto p-6 md:p-10"
         >
           <div className="mx-auto max-w-5xl pb-6">
@@ -87,19 +89,17 @@ export default function SettingsPage() {
               </nav>
 
               <div className="min-w-0 flex-1 rounded-2xl border border-slate-200 bg-white p-6 dark:border-[#30363d] dark:bg-[#161b22]">
-                <LayoutContext.Provider value={layout}>
-                  {tabs.map((tab) => {
-                    const Content = tab.Content;
-                    return (
-                      <div key={tab.id} hidden={activeTab !== tab.id}>
-                        <h2 className="mb-4 text-xl font-bold text-[#1f2757] dark:text-white">
-                          {tab.label}
-                        </h2>
-                        <Content {...sharedTabProps} />
-                      </div>
-                    );
-                  })}
-                </LayoutContext.Provider>
+                {tabs.map((tab) => {
+                  const Content = tab.Content;
+                  return (
+                    <div key={tab.id} hidden={activeTab !== tab.id}>
+                      <h2 className="mb-4 text-xl font-bold text-[#1f2757] dark:text-white">
+                        {tab.label}
+                      </h2>
+                      <Content {...sharedTabProps} />
+                    </div>
+                  );
+                })}
               </div>
             </div>
           </div>

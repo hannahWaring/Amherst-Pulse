@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import {House, Compass, MapPin, Folder, Plus, ChevronDown, Settings} from 'lucide-react';
-import { publicCollections } from '../data/publicCollections';
+import { readAuthSession } from '../api';
 
 const menuItems = [
     {label: 'Home', icon: House, route: "/home"},
@@ -14,16 +14,33 @@ const menuItems = [
 export default function Sidebar({
     onCreatePin,
     onCreateCollection,
-    selectedCollectionIds = publicCollections.map((collection) => collection.id),
+    collections = [],
+    selectedCollectionIds = [],
     onCollectionToggle,
-    selectedRso = '',
-    onRsoChange,
+    showFilters = true,
+    collectionsHeading = 'My Collections',
 }) {
     const currentPath = window.location.pathname;
     const isCollectionsPage = currentPath.startsWith('/collections');
     const isSettingsPage = currentPath === '/settings';
     const isExplorePage = currentPath === '/explore';
     const [isCreateMenuOpen, setIsCreateMenuOpen] = useState(false);
+    const [showPinLoginPrompt, setShowPinLoginPrompt] = useState(false);
+
+    const handleCreate = (callback, action) => {
+        if (!readAuthSession()?.access_token) {
+            if (action === 'pin') {
+                setShowPinLoginPrompt(true);
+                return;
+            }
+            setIsCreateMenuOpen(false);
+            window.location.href = '/';
+            return;
+        }
+        setIsCreateMenuOpen(false);
+        setShowPinLoginPrompt(false);
+        callback?.();
+    };
 
     return (
         <aside className="w-64 min-h-[calc(100vh-4rem)] shrink-0 border-r border-slate-200 bg-white p-4 dark:border-[#30363d] dark:bg-[#161b22]">
@@ -54,7 +71,10 @@ export default function Sidebar({
 <div className="mt-5 border-t border-slate-100 pt-5 dark:border-[#30363d]">
   <button
     type="button"
-    onClick={() => setIsCreateMenuOpen((isOpen) => !isOpen)}
+    onClick={() => {
+      setIsCreateMenuOpen((isOpen) => !isOpen);
+      setShowPinLoginPrompt(false);
+    }}
     aria-expanded={isCreateMenuOpen}
     className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 px-4 py-3 font-semibold text-white shadow-md shadow-violet-200 hover:from-violet-700 dark:shadow-none hover:to-purple-700"
   >
@@ -67,18 +87,22 @@ export default function Sidebar({
       <button
         type="button"
         onClick={() => {
-          setIsCreateMenuOpen(false);
-          onCreatePin?.();
+          handleCreate(onCreatePin, 'pin');
         }}
         className="w-full px-4 py-3 text-left text-sm font-medium text-slate-700 hover:bg-violet-50 dark:text-slate-200 dark:hover:bg-white/5"
       >
         New Pin
       </button>
+      {showPinLoginPrompt && (
+        <div className="border-t border-slate-100 px-4 py-3 dark:border-[#30363d]">
+          <p className="text-sm text-slate-600 dark:text-slate-300">You must be logged in to create a pin.</p>
+          <a href="/" className="mt-3 inline-flex rounded-lg bg-violet-600 px-3 py-2 text-sm font-semibold text-white hover:bg-violet-700">Log in</a>
+        </div>
+      )}
       <button
         type="button"
         onClick={() => {
-          setIsCreateMenuOpen(false);
-          onCreateCollection?.();
+          handleCreate(onCreateCollection);
         }}
         className="w-full border-t border-slate-100 px-4 py-3 text-left text-sm font-medium text-slate-700 hover:bg-violet-50 dark:border-[#30363d] dark:text-slate-200 dark:hover:bg-white/5"
       >
@@ -88,35 +112,13 @@ export default function Sidebar({
   )}
 </div>
 
-            {!isCollectionsPage && !isSettingsPage && !isExplorePage && <>
+            {showFilters && !isCollectionsPage && !isSettingsPage && !isExplorePage && collections.length > 0 && <>
             <div className = "mt-10">
-                 <h3 className="mb-4 text-sm font-bold text-[#1f2757]">
-                    Filters
-                 </h3>
-
-                 <label className = "mb-2 block text-xs font-semibold text-slate-600">
-                    RSO/Organization
-                 </label>
-
-                 <select
-                    value={selectedRso}
-                    onChange={(event) => onRsoChange?.(event.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm text-slate-700"
-                 >
-                    <option value="">All RSOs</option>
-                    {[...new Set(publicCollections.map((collection) => collection.rso).filter(Boolean))].map((rso) => (
-                        <option key={rso} value={rso}>{rso}</option>
-                    ))}
-                 </select>
-            </div>
-
-            {/*Collections */}
-            <div className = "mt-8">
                 <h3 className="mb-4 text-sm font-bold text-[#1f2757]">
-                    My Collections
+                    {collectionsHeading}
                 </h3>
 
-                {publicCollections.map((collection) => (
+                {collections.map((collection, index) => (
                     <label
                         key={collection.id}
       className="mb-3 flex cursor-pointer items-center gap-3 text-sm text-slate-700"
@@ -125,7 +127,7 @@ export default function Sidebar({
                             type="checkbox"
                             checked={selectedCollectionIds.includes(collection.id)}
                             onChange={() => onCollectionToggle?.(collection.id)}
-                            style={{ accentColor: collection.color }}
+                            style={{ accentColor: ['#6b4df6', '#14b8a6', '#f97316', '#fbbf24'][index % 4] }}
                         />
                         {collection.title}
                     </label>

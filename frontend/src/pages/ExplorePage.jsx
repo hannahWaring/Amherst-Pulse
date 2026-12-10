@@ -1,27 +1,45 @@
-import React, { useState } from 'react';
+import React, { useContext, useEffect, useState } from 'react';
 import { Card, CardActionArea, CardContent, CardMedia, Typography } from '@mui/material';
 import { Search } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Sidebar from '../components/Sidebar';
 import CreatePin from '../components/pins/CreatePin';
 import CreateCollection from '../components/collections/CreateCollection';
-import { publicCollections } from '../data/publicCollections';
+import { gridSpacing, LayoutContext } from '../components/settings/LayoutContext';
+import { apiPublicJson } from '../api';
 
 
 export default function ExplorePage() {
   const [isCreatePinOpen, setIsCreatePinOpen] = useState(false);
   const [isCreateCollectionOpen, setIsCreateCollectionOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [publicCollections, setPublicCollections] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const layout = useContext(LayoutContext);
+
+  useEffect(() => {
+    let isCurrent = true;
+    apiPublicJson('/collections')
+      .then((items) => {
+        if (isCurrent) setPublicCollections(items);
+      })
+      .catch((error) => {
+        if (isCurrent) setLoadError(error.message);
+      })
+      .finally(() => {
+        if (isCurrent) setIsLoading(false);
+      });
+    return () => { isCurrent = false; };
+  }, []);
 
   const query = searchQuery.trim().toLowerCase();
   const filteredCollections = publicCollections.filter(
-    (collection) =>
-      collection.title.toLowerCase().includes(query) ||
-      (collection.rso ?? '').toLowerCase().includes(query)
+    (collection) => collection.visibility === 'public' && collection.title.toLowerCase().includes(query)
   );
 
   return (
-    <main className="flex h-screen flex-col overflow-hidden bg-[#F8F9FE]">
+    <main className="flex h-screen flex-col overflow-hidden bg-[#F8F9FE] dark:bg-[#0d1117]">
       <div className="shrink-0">
         <Navbar />
       </div>
@@ -43,7 +61,7 @@ export default function ExplorePage() {
               <input
                 type="text"
                 aria-label="Search public collections"
-                placeholder="Search collections or RSOs"
+                placeholder="Search collections"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full bg-transparent text-sm text-slate-700 outline-none placeholder:text-slate-400"
@@ -51,12 +69,16 @@ export default function ExplorePage() {
             </div>
 
             {/* Collections grid */}
-            {filteredCollections.length === 0 ? (
+            {isLoading ? (
+              <p className="mt-10 text-center text-sm font-medium text-slate-500">Loading public collections…</p>
+            ) : loadError ? (
+              <p role="alert" className="mt-10 text-center text-sm font-medium text-red-600">{loadError}</p>
+            ) : filteredCollections.length === 0 ? (
               <p className="mt-10 text-center text-sm font-medium text-slate-500">
                 No collections found
               </p>
             ) : (
-              <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              <div className={`mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 ${gridSpacing[layout]}`}>
                 {filteredCollections.map((collection) => (
                   <Card key={collection.id} sx={{ borderRadius: 3 }}>
                     <CardActionArea
@@ -66,7 +88,7 @@ export default function ExplorePage() {
                     >
                     <CardMedia
                       component="img"
-                      image={collection.image}
+                      image={collection.image || '/isometric-3d-map.png'}
                       alt={collection.title}
                       sx={{ height: 160, objectFit: 'cover' }}
                     />
@@ -74,11 +96,6 @@ export default function ExplorePage() {
                       <Typography component="h2" variant="h6" sx={{ fontWeight: 700, color: '#1f2757' }}>
                         {collection.title}
                       </Typography>
-                      {collection.rso && (
-                        <Typography variant="subtitle2" sx={{ mt: 0.5, color: '#6b4df6', fontWeight: 600 }}>
-                          {collection.rso}
-                        </Typography>
-                      )}
                       <Typography variant="body2" sx={{ mt: 1.5, color: 'text.secondary', lineHeight: 1.6 }}>
                         {collection.description}
                       </Typography>
@@ -92,7 +109,19 @@ export default function ExplorePage() {
         </section>
 
         {isCreatePinOpen && <CreatePin onClose={() => setIsCreatePinOpen(false)} />}
-        {isCreateCollectionOpen && <CreateCollection onClose={() => setIsCreateCollectionOpen(false)} />}
+        {isCreateCollectionOpen && (
+          <CreateCollection
+            onClose={() => setIsCreateCollectionOpen(false)}
+            onSave={(savedCollection) => {
+              if (savedCollection.visibility === 'public') {
+                setPublicCollections((current) => [
+                  ...current.filter((item) => item.id !== savedCollection.id),
+                  savedCollection,
+                ]);
+              }
+            }}
+          />
+        )}
       </div>
     </main>
   );
