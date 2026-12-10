@@ -54,6 +54,21 @@ export default function Sidebar({
         return (
             <a
                 href={item.route}
+                onClick={(event) => {
+    if (
+        event.button !== 0 ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        event.altKey
+    ) {
+        return;
+    }
+
+    event.preventDefault();
+    window.history.pushState({}, '', item.route);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+}}
                 key={item.label}
                 className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium ${
                     isActive

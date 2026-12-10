@@ -19,12 +19,13 @@ function toPinView(pin) {
     label: pin.title,
     image: '/isometric-3d-map.png',
     date: datePart(startsAt),
+    endDate: datePart(endsAt),
     startTime: timePart(startsAt),
     endTime: timePart(endsAt),
   };
 }
 
-export default function MyPins({ onPinSaved }) {
+export default function MyPins({ onPinSaved, pinsVersion  = 0}) {
   const [search, setSearch] = useState('');
   const [editingPin, setEditingPin] = useState(null);
   const [pins, setPins] = useState([]);
@@ -38,6 +39,8 @@ export default function MyPins({ onPinSaved }) {
       setIsLoading(false);
       return undefined;
     }
+    setIsLoading(true);
+    setError('');
     let isCurrent = true;
     apiJson('/pins/mine')
       .then((items) => {
@@ -53,7 +56,7 @@ export default function MyPins({ onPinSaved }) {
     return () => {
       isCurrent = false;
     };
-  }, [isLoggedIn]);
+  }, [isLoggedIn, pinsVersion]);
 
   const filteredPins = pins.filter((pin) =>
     `${pin.label} ${pin.location_name ?? ''}`.toLowerCase().includes(search.toLowerCase())
@@ -115,6 +118,10 @@ export default function MyPins({ onPinSaved }) {
                       pin.date && new Date(`${pin.date}T00:00:00`).toLocaleDateString('en-US', {
                         month: 'short', day: 'numeric', year: 'numeric',
                       }),
+                      !pin.is_all_day && pin.endDate && pin.endDate !== pin.date &&
+                        `to ${new Date(`${pin.endDate}T00:00:00`).toLocaleDateString('en-US', {
+                        month: 'short', day: 'numeric', year: 'numeric',
+                         })}`,
                       pin.is_all_day ? 'All day' : [pin.startTime, pin.endTime].filter(Boolean).join(' - '),
                     ].filter(Boolean).join(' · ')}
                   </p>

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { LogOut, UserCircle } from 'lucide-react';
 import { readAuthSession } from '../../api';
 
@@ -9,6 +10,22 @@ export default function AccountTab({ onLogout }) {
   const session = readAuthSession();
   const username = session?.user?.username;
   const isLoggedIn = Boolean(session?.access_token);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState('');
+
+  const handleLogout = async () => {
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
+    setLogoutError('');
+
+    try {
+      await onLogout();
+    } catch (error) {
+      setLogoutError(error.message || 'Could not log out.');
+    } finally {
+      setIsLoggingOut(false);
+    }
+  };
 
   if (!isLoggedIn) {
     return (
@@ -38,10 +55,18 @@ export default function AccountTab({ onLogout }) {
         </div>
       </div>
 
-      <div className="border-t border-slate-100 pt-6 dark:border-[#30363d]">
-        <button type="button" onClick={onLogout} className={secondaryButton}>
+      <div className="flex flex-col gap-3 border-t border-slate-100 pt-6 dark:border-[#30363d]">
+        {logoutError && (
+          <p role="alert" className="text-sm text-red-600">{logoutError}</p>
+        )}
+        <button
+          type="button"
+          onClick={handleLogout}
+          disabled={isLoggingOut}
+          className={`${secondaryButton} self-start`}
+        >
           <LogOut className="h-4 w-4" />
-          Log out
+          {isLoggingOut ? 'Logging out...' : 'Log out'}
         </button>
       </div>
     </div>

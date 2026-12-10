@@ -128,6 +128,9 @@ export default function CreatePin({ onClose, mode = 'create', pin, onSave }) {
   const [latitude, setLatitude] = useState(pin?.latitude ?? null);
   const [longitude, setLongitude] = useState(pin?.longitude ?? null);
   const [date, setDate] = useState(pin?.date ?? initialStart.date);
+  const [endDate, setEndDate] = useState(
+  pin?.endDate ?? initialEnd.date ?? ''
+);
   const [startTime, setStartTime] = useState(pin?.startTime ?? initialStart.time);
   const [endTime, setEndTime] = useState(pin?.endTime ?? initialEnd.time);
   const [isAllDay, setIsAllDay] = useState(pin?.is_all_day ?? false);
@@ -144,7 +147,8 @@ export default function CreatePin({ onClose, mode = 'create', pin, onSave }) {
     date !== (pin?.date ?? initialStart.date) ||
     startTime !== (pin?.startTime ?? initialStart.time) ||
     endTime !== (pin?.endTime ?? initialEnd.time) ||
-    isAllDay !== (pin?.is_all_day ?? false);
+    isAllDay !== (pin?.is_all_day ?? false) ||
+    endDate !== (pin?.endDate ?? initialEnd.date);
 
   const handleClose = () => {
     if (!hasUnsavedChanges || window.confirm('You have unsaved changes. Are you sure you want to exit?')) {
@@ -155,19 +159,17 @@ export default function CreatePin({ onClose, mode = 'create', pin, onSave }) {
   const handleSave = async () => {
     setError('');
     if (!title.trim()) return setError('Enter a title for this pin.');
-    if (!locationName || latitude == null || longitude == null) {
-      return setError('Choose a location from the Google Places suggestions.');
-    }
     if (!date) return setError('Choose a date.');
     if (!isAllDay && (!startTime || !endTime)) {
-      return setError('Enter both a start and end time, or mark this pin as all day.');
+      return setError('Enter both a start and end time:');
     }
+    if (!isAllDay && !endDate) return setError('Choose an end date');
 
     let startsAt;
     let endsAt;
     try {
       startsAt = localDateTimeToIso(date, isAllDay ? '00:00' : startTime);
-      endsAt = localDateTimeToIso(isAllDay ? nextDate(date) : date, isAllDay ? '00:00' : endTime);
+      endsAt = localDateTimeToIso(isAllDay ? nextDate(date) : endDate, isAllDay ? '00:00' : endTime);
     } catch {
       return setError('Enter a valid date and time.');
     }
@@ -202,6 +204,7 @@ export default function CreatePin({ onClose, mode = 'create', pin, onSave }) {
         label: savedPin.title,
         image: pin?.image ?? '/isometric-3d-map.png',
         date: savedStart.date,
+        endDate: savedEnd.date,
         startTime: savedStart.time,
         endTime: savedEnd.time,
       });
@@ -291,15 +294,40 @@ export default function CreatePin({ onClose, mode = 'create', pin, onSave }) {
                 All day
               </label>
               {!isAllDay && (
-                <div className="mt-4 flex flex-wrap items-center gap-4">
-                  <label className="flex flex-col gap-2 text-sm font-semibold text-[#1f2757]">From Time
-                    <input type="time" value={startTime} onChange={(event) => setStartTime(event.target.value)} className="rounded-xl border border-slate-200 bg-white px-4 py-3 font-normal" />
-                  </label>
-                  <label className="flex flex-col gap-2 text-sm font-semibold text-[#1f2757]">To Time
-                    <input type="time" value={endTime} onChange={(event) => setEndTime(event.target.value)} className="rounded-xl border border-slate-200 bg-white px-4 py-3 font-normal" />
-                  </label>
-                </div>
-              )}
+  <label className="mt-4 block text-sm font-semibold text-[#1f2757]">
+    End date
+    <input
+      type="date"
+      value={endDate}
+      min={date || undefined}
+      onChange={(event) => setEndDate(event.target.value)}
+      className="mt-2 block rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm"
+    />
+  </label>
+)}
+{!isAllDay && (
+  <div className="mt-4 flex flex-wrap gap-4">
+    <label className="flex flex-col gap-2 text-sm font-semibold text-[#1f2757]">
+      From Time
+      <input
+        type="time"
+        value={startTime}
+        onChange={(event) => setStartTime(event.target.value)}
+        className="rounded-xl border border-slate-200 bg-white px-4 py-3"
+      />
+    </label>
+
+    <label className="flex flex-col gap-2 text-sm font-semibold text-[#1f2757]">
+      To Time
+      <input
+        type="time"
+        value={endTime}
+        onChange={(event) => setEndTime(event.target.value)}
+        className="rounded-xl border border-slate-200 bg-white px-4 py-3"
+      />
+    </label>
+  </div>
+)}
               {isAllDay && <p className="mt-3 text-sm text-slate-500">This date will be stored from midnight to midnight the following day.</p>}
             </div>
           )}

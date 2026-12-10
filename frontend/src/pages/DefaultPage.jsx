@@ -17,6 +17,8 @@ export default function DefaultPage({isMyPinOpen}) {
     const [selectedCollectionIds, setSelectedCollectionIds] = useState([]);
     const [isLoadingPins, setIsLoadingPins] = useState(true);
     const [pinsError, setPinsError] = useState('');
+    const [pinsVersion, setPinsVersion] = useState(0);
+
 
     useEffect(() => {
         if (isMyPinOpen) {
@@ -100,6 +102,7 @@ export default function DefaultPage({isMyPinOpen}) {
         }));
 
     const handlePinSaved = (savedPin) => {
+        setPinsVersion((current) => current + 1);
         const pinWithCollections = { ...savedPin, collectionIds: savedPin.collectionIds ?? [] };
         setPins((currentPins) => [
             ...currentPins.filter((pin) => pin.id !== pinWithCollections.id),
@@ -139,7 +142,9 @@ export default function DefaultPage({isMyPinOpen}) {
 
             <div className = "flex flex-1 items-center justify-center">
                 {isMyPinOpen
-                ? <MyPins onPinSaved={handlePinSaved} />
+                ? <MyPins
+                pinsVersion={pinsVersion}
+                onPinSaved={handlePinSaved} />
                 : pinsError
                     ? <p role="alert" className="px-6 text-center text-sm text-red-600">{pinsError}</p>
                     : isLoadingPins
