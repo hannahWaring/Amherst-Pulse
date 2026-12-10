@@ -1,5 +1,5 @@
 import React from 'react';
-import { MapPin, Search, Bell, UserCircle } from 'lucide-react';
+import { MapPin, Search, UserCircle } from 'lucide-react';
 import { readAuthSession } from '../api';
 
 export default function Navbar() {
@@ -29,9 +29,6 @@ export default function Navbar() {
 
               {/*Account*/}
               <div className = "flex items-center gap-5">
-                <button type="button" aria-label = "Notifications">
-                    <Bell className = "h-5 w-5 text-slate-600 dark:text-slate-300" />
-                </button>
                 <a href="/settings" aria-label = "Settings">
                     {username ? (
                         <span aria-label={`${username}'s account`} className="flex h-8 w-8 items-center justify-center rounded-full bg-violet-100 text-sm font-bold uppercase text-violet-700 dark:bg-violet-500/20 dark:text-violet-300">

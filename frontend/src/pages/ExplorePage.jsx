@@ -1,10 +1,11 @@
 import React, { useContext, useEffect, useState } from 'react';
-import { Card, CardActionArea, CardContent, CardMedia, Typography } from '@mui/material';
+import { Card, CardActionArea, CardContent, Typography } from '@mui/material';
 import { Search } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Sidebar from '../components/Sidebar';
 import CreatePin from '../components/pins/CreatePin';
 import CreateCollection from '../components/collections/CreateCollection';
+import CollectionImage from '../components/collections/CollectionImage';
 import { gridSpacing, LayoutContext } from '../components/settings/LayoutContext';
 import { apiPublicJson } from '../api';
 
@@ -86,9 +87,8 @@ export default function ExplorePage() {
                       href={`/collections/${collection.id}`}
                       sx={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'stretch', justifyContent: 'flex-start' }}
                     >
-                    <CardMedia
-                      component="img"
-                      image={collection.image || '/isometric-3d-map.png'}
+                    <CollectionImage
+                      imageUrl={collection.image_url}
                       alt={collection.title}
                       sx={{ height: 160, objectFit: 'cover' }}
                     />
