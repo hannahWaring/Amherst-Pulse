@@ -136,10 +136,20 @@ export default function CreateCollection({ onClose, mode = "create", collection,
           ...buildCollectionRequest(),
         }
       );
+      const existingPinIds = new Set((collection?.pins ?? []).map((pin) => pin.id));
+      const pinsToAdd = selectedPins.filter((pinId) => !existingPinIds.has(pinId));
+      await Promise.all(pinsToAdd.map((pinId) => apiJson(`/collections/${savedCollection.id}/addPin`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pin_id: pinId }),
+      })));
       onSave?.({
         ...collection,
         ...savedCollection,
         image_url: savedCollection.image_url ?? collection?.image_url ?? null,
+        pins: [...(collection?.pins ?? []), ...availablePins
+          .filter((pin) => pinsToAdd.includes(pin.id))
+          .map((pin) => ({ ...pin, key: pin.id }))],
       });
       setPhase(0);
       onClose();

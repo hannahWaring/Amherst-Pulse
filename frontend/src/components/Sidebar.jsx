@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {House, Compass, MapPin, Folder, Plus, ChevronDown, Settings} from 'lucide-react';
 import { readAuthSession } from '../api';
+import { collectionColor } from '../data/collectionColors';
 
 const menuItems = [
     {label: 'Home', icon: House, route: "/home"},
@@ -142,7 +143,7 @@ export default function Sidebar({
                             type="checkbox"
                             checked={selectedCollectionIds.includes(collection.id)}
                             onChange={() => onCollectionToggle?.(collection.id)}
-                            style={{ accentColor: ['#6b4df6', '#14b8a6', '#f97316', '#fbbf24'][index % 4] }}
+                            style={{ accentColor: collectionColor(index) }}
                         />
                         {collection.title}
                     </label>

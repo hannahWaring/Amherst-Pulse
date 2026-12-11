@@ -13,13 +13,20 @@ function toPinView(pin) {
   const timePart = (value) => value && !Number.isNaN(value.getTime())
     ? `${String(value.getHours()).padStart(2, '0')}:${String(value.getMinutes()).padStart(2, '0')}`
     : '';
+  const eventEndDate = datePart(endsAt);
+  let displayEndDate = eventEndDate;
+  if (pin.is_all_day && endsAt && !Number.isNaN(endsAt.getTime())) {
+    const inclusiveEnd = new Date(endsAt);
+    inclusiveEnd.setDate(inclusiveEnd.getDate() - 1);
+    displayEndDate = datePart(inclusiveEnd);
+  }
   return {
     ...pin,
     key: pin.id,
     label: pin.title,
     image: '/isometric-3d-map.png',
     date: datePart(startsAt),
-    endDate: datePart(endsAt),
+    endDate: displayEndDate,
     startTime: timePart(startsAt),
     endTime: timePart(endsAt),
   };
@@ -61,6 +68,12 @@ export default function MyPins({ onPinSaved, pinsVersion  = 0}) {
   const filteredPins = pins.filter((pin) =>
     `${pin.label} ${pin.location_name ?? ''}`.toLowerCase().includes(search.toLowerCase())
   );
+  const formatTime = (value) => {
+    if (!value) return '';
+    const [hours, minutes] = value.split(':').map(Number);
+    const date = new Date(2000, 0, 1, hours, minutes);
+    return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  };
 
   return (
     <section className="w-full self-start p-10">
@@ -118,11 +131,11 @@ export default function MyPins({ onPinSaved, pinsVersion  = 0}) {
                       pin.date && new Date(`${pin.date}T00:00:00`).toLocaleDateString('en-US', {
                         month: 'short', day: 'numeric', year: 'numeric',
                       }),
-                      !pin.is_all_day && pin.endDate && pin.endDate !== pin.date &&
+                      pin.endDate && pin.endDate !== pin.date &&
                         `to ${new Date(`${pin.endDate}T00:00:00`).toLocaleDateString('en-US', {
                         month: 'short', day: 'numeric', year: 'numeric',
                          })}`,
-                      pin.is_all_day ? 'All day' : [pin.startTime, pin.endTime].filter(Boolean).join(' - '),
+                      pin.is_all_day ? 'All day' : [formatTime(pin.startTime), formatTime(pin.endTime)].filter(Boolean).join(' – '),
                     ].filter(Boolean).join(' · ')}
                   </p>
                 )}

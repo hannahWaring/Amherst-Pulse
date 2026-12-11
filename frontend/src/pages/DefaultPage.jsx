@@ -6,6 +6,7 @@ import CreatePin from '../components/pins/CreatePin';
 import CreateCollection from '../components/collections/CreateCollection';
 import MyPins from './MyPins';
 import { apiJson, apiPublicJson, readAuthSession } from '../api';
+import { collectionColor } from '../data/collectionColors';
 
 export default function DefaultPage({isMyPinOpen}) {
     const isAuthenticated = Boolean(readAuthSession()?.access_token);
@@ -94,12 +95,17 @@ export default function DefaultPage({isMyPinOpen}) {
     const visiblePins = pins
         .filter((pin) => pin.collectionIds.some((id) => selectedCollectionIds.includes(id)))
         .filter((pin) => typeof pin.latitude === 'number' && typeof pin.longitude === 'number')
-        .map((pin) => ({
-            id: pin.id,
-            latitude: pin.latitude,
-            longitude: pin.longitude,
-            color: '#6b4df6',
-        }));
+        .map((pin) => {
+            const firstCollectionIndex = collections.findIndex((collection) =>
+                pin.collectionIds.includes(collection.id)
+            );
+            return {
+                id: pin.id,
+                latitude: pin.latitude,
+                longitude: pin.longitude,
+                color: collectionColor(Math.max(firstCollectionIndex, 0)),
+            };
+        });
 
     const handlePinSaved = (savedPin) => {
         setPinsVersion((current) => current + 1);

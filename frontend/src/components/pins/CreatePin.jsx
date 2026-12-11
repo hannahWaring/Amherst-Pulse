@@ -28,6 +28,13 @@ function nextDate(date) {
   return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`;
 }
 
+function previousDate(date) {
+  const value = new Date(`${date}T00:00:00`);
+  value.setDate(value.getDate() - 1);
+  const pad = (number) => String(number).padStart(2, '0');
+  return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`;
+}
+
 function LocationSearch({ value, onChange, onSelect }) {
   const places = useMapsLibrary('places');
   const [suggestions, setSuggestions] = useState([]);
@@ -122,6 +129,7 @@ export default function CreatePin({ onClose, mode = 'create', pin, onSave }) {
   const isEditing = mode === 'edit';
   const initialStart = useMemo(() => dateTimeParts(pin?.starts_at), [pin?.starts_at]);
   const initialEnd = useMemo(() => dateTimeParts(pin?.ends_at), [pin?.ends_at]);
+  const initialEndDate = pin?.endDate ?? (pin?.is_all_day && initialEnd.date ? previousDate(initialEnd.date) : initialEnd.date) ?? '';
   const [title, setTitle] = useState(pin?.title ?? pin?.label ?? '');
   const [description, setDescription] = useState(pin?.description ?? '');
   const [locationName, setLocationName] = useState(pin?.location_name ?? '');
@@ -129,11 +137,13 @@ export default function CreatePin({ onClose, mode = 'create', pin, onSave }) {
   const [longitude, setLongitude] = useState(pin?.longitude ?? null);
   const [date, setDate] = useState(pin?.date ?? initialStart.date);
   const [endDate, setEndDate] = useState(
-  pin?.endDate ?? initialEnd.date ?? ''
-);
+    initialEndDate
+  );
   const [startTime, setStartTime] = useState(pin?.startTime ?? initialStart.time);
   const [endTime, setEndTime] = useState(pin?.endTime ?? initialEnd.time);
   const [isAllDay, setIsAllDay] = useState(pin?.is_all_day ?? false);
+  const isMultiDay = Boolean(endDate && date && endDate !== date);
+  const hasTime = !isAllDay && !isMultiDay;
   const [phase, setPhase] = useState(0);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
@@ -148,7 +158,7 @@ export default function CreatePin({ onClose, mode = 'create', pin, onSave }) {
     startTime !== (pin?.startTime ?? initialStart.time) ||
     endTime !== (pin?.endTime ?? initialEnd.time) ||
     isAllDay !== (pin?.is_all_day ?? false) ||
-    endDate !== (pin?.endDate ?? initialEnd.date);
+    endDate !== initialEndDate;
 
   const handleClose = () => {
     if (!hasUnsavedChanges || window.confirm('You have unsaved changes. Are you sure you want to exit?')) {
@@ -160,16 +170,16 @@ export default function CreatePin({ onClose, mode = 'create', pin, onSave }) {
     setError('');
     if (!title.trim()) return setError('Enter a title for this pin.');
     if (!date) return setError('Choose a date.');
-    if (!isAllDay && (!startTime || !endTime)) {
+    if (hasTime && (!startTime || !endTime)) {
       return setError('Enter both a start and end time:');
     }
-    if (!isAllDay && !endDate) return setError('Choose an end date');
+    if (!endDate) return setError('Choose an end date');
 
     let startsAt;
     let endsAt;
     try {
-      startsAt = localDateTimeToIso(date, isAllDay ? '00:00' : startTime);
-      endsAt = localDateTimeToIso(isAllDay ? nextDate(date) : endDate, isAllDay ? '00:00' : endTime);
+      startsAt = localDateTimeToIso(date, hasTime ? startTime : '00:00');
+      endsAt = localDateTimeToIso(hasTime ? endDate : nextDate(endDate), hasTime ? endTime : '00:00');
     } catch {
       return setError('Enter a valid date and time.');
     }
@@ -185,7 +195,7 @@ export default function CreatePin({ onClose, mode = 'create', pin, onSave }) {
       longitude,
       starts_at: startsAt,
       ends_at: endsAt,
-      is_all_day: isAllDay,
+      is_all_day: !hasTime,
     };
 
     setIsSaving(true);
@@ -204,7 +214,7 @@ export default function CreatePin({ onClose, mode = 'create', pin, onSave }) {
         label: savedPin.title,
         image: pin?.image ?? '/isometric-3d-map.png',
         date: savedStart.date,
-        endDate: savedEnd.date,
+        endDate: savedPin.is_all_day ? previousDate(savedEnd.date) : savedEnd.date,
         startTime: savedStart.time,
         endTime: savedEnd.time,
       });
@@ -288,24 +298,26 @@ export default function CreatePin({ onClose, mode = 'create', pin, onSave }) {
             <div className="mt-6 rounded-2xl bg-[#F8F6FF] p-5">
               <h3 className="mb-4 text-lg font-bold text-[#1f2757]">Date and time</h3>
               <label className="mb-2 block text-sm font-semibold text-[#1f2757]">Date <span className="text-red-500">*</span></label>
-              <input type="date" value={date} onChange={(event) => setDate(event.target.value)} className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm" />
-              <label className="mt-4 flex items-center gap-2 text-sm font-medium text-slate-700">
-                <input type="checkbox" checked={isAllDay} onChange={(event) => setIsAllDay(event.target.checked)} className="accent-violet-600" />
-                All day
+              <input type="date" value={date} onChange={(event) => {
+                const nextStartDate = event.target.value;
+                setDate(nextStartDate);
+                if (!endDate || endDate < nextStartDate) setEndDate(nextStartDate);
+              }} className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-[inherit] text-slate-700" />
+              <label className="mt-4 block text-sm font-semibold text-[#1f2757]">
+                End date
+                <input
+                  type="date"
+                  value={endDate}
+                  min={date || undefined}
+                  onChange={(event) => setEndDate(event.target.value)}
+                  className="mt-2 block rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-[inherit] text-slate-700"
+                />
               </label>
-              {!isAllDay && (
-  <label className="mt-4 block text-sm font-semibold text-[#1f2757]">
-    End date
-    <input
-      type="date"
-      value={endDate}
-      min={date || undefined}
-      onChange={(event) => setEndDate(event.target.value)}
-      className="mt-2 block rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm"
-    />
-  </label>
-)}
-{!isAllDay && (
+              <label className="mt-4 flex items-center gap-2 text-sm font-medium text-slate-700">
+                <input type="checkbox" checked={isAllDay || isMultiDay} disabled={isMultiDay} onChange={(event) => setIsAllDay(event.target.checked)} className="accent-violet-600" />
+                {isMultiDay ? 'Multi-day · all day' : 'All day'}
+              </label>
+              {hasTime && (
   <div className="mt-4 flex flex-wrap gap-4">
     <label className="flex flex-col gap-2 text-sm font-semibold text-[#1f2757]">
       From Time
@@ -313,7 +325,7 @@ export default function CreatePin({ onClose, mode = 'create', pin, onSave }) {
         type="time"
         value={startTime}
         onChange={(event) => setStartTime(event.target.value)}
-        className="rounded-xl border border-slate-200 bg-white px-4 py-3"
+        className="rounded-xl border border-slate-200 bg-white px-4 py-3 font-[inherit] text-slate-700"
       />
     </label>
 
@@ -323,12 +335,12 @@ export default function CreatePin({ onClose, mode = 'create', pin, onSave }) {
         type="time"
         value={endTime}
         onChange={(event) => setEndTime(event.target.value)}
-        className="rounded-xl border border-slate-200 bg-white px-4 py-3"
+        className="rounded-xl border border-slate-200 bg-white px-4 py-3 font-[inherit] text-slate-700"
       />
     </label>
   </div>
 )}
-              {isAllDay && <p className="mt-3 text-sm text-slate-500">This date will be stored from midnight to midnight the following day.</p>}
+              {(isAllDay || isMultiDay) && <p className="mt-3 text-sm text-slate-500">{isMultiDay ? 'This event runs all day from the start date through the end date.' : 'This date will be stored from midnight to midnight the following day.'}</p>}
             </div>
           )}
 
