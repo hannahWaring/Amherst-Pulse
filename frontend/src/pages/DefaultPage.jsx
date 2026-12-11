@@ -24,7 +24,7 @@ function formatTime(value) {
         : '';
 }
 
-function PinDetailView({ pin, pins, collections, onBack, onPinClick }) {
+function PinDetailView({ pin, pins, collections, onBack, onPinClick, backLabel = 'Back to map' }) {
     const startsAt = pin.starts_at ? new Date(pin.starts_at) : null;
     const endsAt = pin.ends_at ? new Date(pin.ends_at) : null;
     let endDate = endsAt && !Number.isNaN(endsAt.getTime()) ? new Date(endsAt) : null;
@@ -50,7 +50,7 @@ function PinDetailView({ pin, pins, collections, onBack, onPinClick }) {
                     className="inline-flex items-center gap-2 text-sm font-semibold text-[#6b4df6] hover:underline"
                 >
                     <ArrowLeft className="h-4 w-4" />
-                    Back to map
+                    {backLabel}
                 </button>
                 <article className="mt-5 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-[#30363d] dark:bg-[#161b22]">
                     <PinImage imageUrl={pin.image_url} title={pin.title} className="h-56 w-full" />
@@ -184,15 +184,15 @@ export default function DefaultPage({isMyPinOpen}) {
         .filter((pin) => pin.collectionIds.some((id) => selectedCollectionIds.includes(id)))
         .filter((pin) => typeof pin.latitude === 'number' && typeof pin.longitude === 'number')
         .map((pin) => {
-            const firstCollectionIndex = collections.findIndex((collection) =>
-                pin.collectionIds.includes(collection.id)
+            const firstDisplayedCollectionIndex = collections.findIndex((collection) =>
+                selectedCollectionIds.includes(collection.id) && pin.collectionIds.includes(collection.id)
             );
             return {
                 ...pin,
                 id: pin.id,
                 latitude: pin.latitude,
                 longitude: pin.longitude,
-                color: collectionColor(Math.max(firstCollectionIndex, 0)),
+                color: collectionColor(firstDisplayedCollectionIndex),
             };
         });
 
@@ -265,6 +265,7 @@ export default function DefaultPage({isMyPinOpen}) {
                         collections={collections}
                         onBack={() => setSelectedPin(null)}
                         onPinClick={handlePinClick}
+                        backLabel="Back to My Pins"
                     />
                     : <MyPins
                 pinsVersion={pinsVersion}

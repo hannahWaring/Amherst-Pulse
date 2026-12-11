@@ -140,7 +140,7 @@ export default function MyPins({ onPinSaved, onPinClick, pinsVersion = 0, collec
                     type="button"
                     onClick={(event) => {
                       event.stopPropagation();
-                      setEditingPin(pin);
+                      setEditingPin((currentPin) => currentPin?.id === pin.id ? null : pin);
                     }}
                     className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
                     aria-label={`Edit ${pin.label}`}

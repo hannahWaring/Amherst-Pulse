@@ -1,5 +1,5 @@
 import React from 'react';
-import { MapPin, Search, UserCircle } from 'lucide-react';
+import { MapPin, UserCircle } from 'lucide-react';
 import { readAuthSession } from '../api';
 
 export default function Navbar() {
@@ -16,16 +16,6 @@ export default function Navbar() {
                 Amherst <span className="text-[#6b4df6]">Pulse</span>
             </span>
         </a>
-
-        {/*Search*/}
-              <div className="mx-6 flex w-full max-w-lg items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-2 dark:border-[#30363d] dark:bg-[#0d1117]">
-                <Search className="h-5 w-5 text-slate-400" />
-                <input 
-                type = "text"
-                placeholder = "Search pins and collections..."
-                className = "w-full bg-transparent text-sm text-slate-700 outline-none placeholder:text-slate-400 dark:text-slate-200"
-              />
-              </div>
 
               {/*Account*/}
               <div className = "flex items-center gap-5">

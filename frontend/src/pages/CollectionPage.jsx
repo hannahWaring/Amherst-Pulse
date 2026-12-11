@@ -31,6 +31,7 @@ export default function CollectionPage({ collectionId }) {
   const [isEditCollectionOpen, setIsEditCollectionOpen] = useState(false);
   const [collection, setCollection] = useState(null);
   const [expandedPinId, setExpandedPinId] = useState(null);
+  const [editingPin, setEditingPin] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -324,6 +325,16 @@ async function removeExistingPin(pin) {
                             )}
                           </div>
                         </button>
+                        {canEditCollection && isUuid(collectionId) && expandedPinId === pin.id && (
+                          <button
+                            type="button"
+                            onClick={() => setEditingPin(pin)}
+                            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                          >
+                            <Pencil className="h-4 w-4" aria-hidden="true" />
+                            Edit pin
+                          </button>
+                        )}
                         {canEditCollection && isUuid(collectionId) && isAddPinOpen && (
                           <button
                             type="button"
@@ -371,6 +382,21 @@ async function removeExistingPin(pin) {
         </section>
 
         {isCreatePinOpen && <CreatePin onClose={() => setIsCreatePinOpen(false)} />}
+        {editingPin && (
+          <CreatePin
+            mode="edit"
+            pin={editingPin}
+            onClose={() => setEditingPin(null)}
+            onSave={(updatedPin) => {
+              setCollection((current) => current ? {
+                ...current,
+                pins: (current.pins ?? []).map((pin) => pin.id === updatedPin.id
+                  ? toCollectionPin({ ...pin, ...updatedPin })
+                  : pin),
+              } : current);
+            }}
+          />
+        )}
         {isCreateCollectionOpen && <CreateCollection onClose={() => setIsCreateCollectionOpen(false)} />}
         {isEditCollectionOpen && collection && (
           <CreateCollection
