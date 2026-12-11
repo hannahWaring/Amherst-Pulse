@@ -29,6 +29,8 @@ export default function CollectionPage({ collectionId }) {
   const [isCreatePinOpen, setIsCreatePinOpen] = useState(false);
   const [isCreateCollectionOpen, setIsCreateCollectionOpen] = useState(false);
   const [isEditCollectionOpen, setIsEditCollectionOpen] = useState(false);
+  const [isDeletingCollection, setIsDeletingCollection] = useState(false);
+  const [deleteCollectionError, setDeleteCollectionError] = useState('');
   const [collection, setCollection] = useState(null);
   const [expandedPinId, setExpandedPinId] = useState(null);
   const [editingPin, setEditingPin] = useState(null);
@@ -156,6 +158,21 @@ async function removeExistingPin(pin) {
     : '/explore';
   const backLabel = backHref === '/collections' ? 'Back to My Collections' : 'Back to Explore';
 
+  const handleDeleteCollection = async () => {
+    if (!window.confirm(`Delete “${collection.title}”? This cannot be undone.`)) return;
+
+    setIsDeletingCollection(true);
+    setDeleteCollectionError('');
+    try {
+      await apiJson(`/collections/${collectionId}`, { method: 'DELETE' });
+      window.history.pushState({}, '', '/collections');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    } catch (requestError) {
+      setDeleteCollectionError(requestError.message || 'The collection could not be deleted.');
+      setIsDeletingCollection(false);
+    }
+  };
+
   return (
     <main className="flex h-screen flex-col overflow-hidden bg-[#F8F9FE] dark:bg-[#0d1117]">
       <div className="shrink-0">
@@ -204,6 +221,7 @@ async function removeExistingPin(pin) {
                         {collection.title}
                       </Typography>
                       {canEditCollection && (
+                        <div className="flex shrink-0 items-center gap-2">
                         <button
                           type="button"
                           onClick={() => setIsEditCollectionOpen(true)}
@@ -213,11 +231,22 @@ async function removeExistingPin(pin) {
                           <Pencil className="h-4 w-4" aria-hidden="true" />
                           Edit
                         </button>
+                        <button
+                          type="button"
+                          onClick={handleDeleteCollection}
+                          disabled={isDeletingCollection}
+                          className="inline-flex items-center gap-2 rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50"
+                          aria-label="Delete collection"
+                        >
+                          {isDeletingCollection ? 'Deleting…' : 'Delete'}
+                        </button>
+                        </div>
                       )}
                     </div>
                     <Typography variant="body1" sx={{ mt: 1.5, color: 'text.secondary', lineHeight: 1.6 }}>
                       {collection.description}
                     </Typography>
+                    {deleteCollectionError && <p role="alert" className="mt-3 text-sm text-red-600">{deleteCollectionError}</p>}
                   </CardContent>
                 </Card>
 
