@@ -95,9 +95,11 @@ export default function CreateCollection({ onClose, mode = "create", collection,
   };
 
   const handleNext = () => {
+    setSaveError("");
     if (phase < phases.length - 1) setPhase((prevPhase) => prevPhase + 1);
   };
   const handleBack = () => {
+    setSaveError("");
     setPhase((prevPhase) => prevPhase - 1);
   };
   // Send the cover photo as multipart form data when one was picked; otherwise plain JSON.
@@ -136,10 +138,20 @@ export default function CreateCollection({ onClose, mode = "create", collection,
           ...buildCollectionRequest(),
         }
       );
+      const existingPinIds = new Set((collection?.pins ?? []).map((pin) => pin.id));
+      const pinsToAdd = selectedPins.filter((pinId) => !existingPinIds.has(pinId));
+      await Promise.all(pinsToAdd.map((pinId) => apiJson(`/collections/${savedCollection.id}/addPin`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pin_id: pinId }),
+      })));
       onSave?.({
         ...collection,
         ...savedCollection,
         image_url: savedCollection.image_url ?? collection?.image_url ?? null,
+        pins: [...(collection?.pins ?? []), ...availablePins
+          .filter((pin) => pinsToAdd.includes(pin.id))
+          .map((pin) => ({ ...pin, key: pin.id }))],
       });
       setPhase(0);
       onClose();
@@ -356,36 +368,40 @@ export default function CreateCollection({ onClose, mode = "create", collection,
         {/*Phases Navigation visual*/}
         <div className="mt-6 grid grid-cols-3 gap-4">
           {phases.map((phaseName, index) => (
-            <div key={phaseName} className="flex flex9col gap-3">
+            <div key={phaseName}>
               <button
                 type="button"
-                onClick={() => setPhase(index)}
+                onClick={() => {
+                  setSaveError("");
+                  setPhase(index);
+                }}
                 aria-current={index === phase ? "step" : undefined}
-                className="flex items-center gap-2 text-left"
+                className="flex w-full flex-col gap-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
               >
-                <div
-                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${
-                    index === phase
-                      ? "bg-violet-600 text-white"
-                      : "bg-violet-50 text-slate-400"
-                  }`}
-                >
-                  {index + 1}
+                <div className="flex items-center gap-2">
+                  <div
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${
+                      index === phase
+                        ? "bg-violet-600 text-white"
+                        : "bg-violet-50 text-slate-400"
+                    }`}
+                  >
+                    {index + 1}
+                  </div>
+                  <span
+                    className={`text-sm font-medium ${
+                      index === phase ? "text-violet-700" : "text-slate-400"
+                    }`}
+                  >
+                    {phaseName}
+                  </span>
                 </div>
-                <span
-                  className={`text-sm font-medium ${
-                    index === phase ? "text-violet-700" : "text-slate-400"
+                <div
+                  className={`h-1 rounded-full ${
+                    index === phase ? "bg-violet-600" : "bg-violet-100"
                   }`}
-                >
-                  {phaseName}
-                </span>
+                />
               </button>
-
-              <div
-                className={`h-1 rounded-full ${
-                  index === phase ? "bg-violet-600" : "bg-violet-100"
-                }`}
-              />
             </div>
           ))}
         </div>

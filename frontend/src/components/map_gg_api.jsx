@@ -1,5 +1,5 @@
 import React from 'react';
-import{APIProvider, Map, Marker, InfoWindow} from '@vis.gl/react-google-maps';
+import{APIProvider, Map, Marker} from '@vis.gl/react-google-maps';
 
 const AMHERST_CENTER = {
     lat: 42.373611,
@@ -24,13 +24,13 @@ Array.from({ length: 20 }, (_, i) => ({
   longitude: -72.5199 + (Math.cos(i * 1.8) * 0.015),
   color: colors[i % colors.length],
 }));
-export default function MapGGAPI({ pins = Pins }) {
+export default function MapGGAPI({ pins = Pins, onPinClick, center, zoom = 12 }) {
     return (
         <APIProvider apiKey = {import.meta.env.VITE_GOOGLE_MAPS_API_KEY}>
             <div className  = "h-full w-full">
                 <Map
-                    defaultCenter={AMHERST_CENTER}
-                    defaultZoom={12}
+                    defaultCenter={center ?? AMHERST_CENTER}
+                    defaultZoom={zoom}
                     gestureHandling="greedy"
                     disableDefaultUI={false}
                     className = "h-full w-full"
@@ -51,6 +51,7 @@ export default function MapGGAPI({ pins = Pins }) {
                                         anchor: { x: 0, y: 30 },
 
                             }}
+                            onClick={() => onPinClick?.(pin)}
                         />
                                                     
                     ))}
