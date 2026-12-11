@@ -1,50 +1,21 @@
 import { useState } from 'react';
-import { Info, Palette, User } from 'lucide-react';
+import { Info, User } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Sidebar from '../components/Sidebar';
 import CreatePin from '../components/pins/CreatePin';
 import CreateCollection from '../components/collections/CreateCollection';
 import AccountTab from '../components/settings/AccountTab';
-import AppearanceTab from '../components/settings/AppearanceTab';
 import AboutTab from '../components/settings/AboutTab';
-import { usePreferences } from '../preferences';
 
 const tabs = [
   { id: 'account', label: 'Account', icon: User, Content: AccountTab },
-  { id: 'appearance', label: 'Appearance & Accessibility', icon: Palette, Content: AppearanceTab },
   { id: 'about', label: 'About', icon: Info, Content: AboutTab },
 ];
 
 export default function SettingsPage({ onLogout }) {
   const [activeTab, setActiveTab] = useState('account');
-  const {
-    theme,
-    setTheme,
-    layout,
-    setLayout,
-    fontSize,
-    setFontSize,
-    highContrast,
-    setHighContrast,
-    reducedMotion,
-    setReducedMotion,
-  } = usePreferences();
   const [isCreatePinOpen, setIsCreatePinOpen] = useState(false);
   const [isCreateCollectionOpen, setIsCreateCollectionOpen] = useState(false);
-
-  const sharedTabProps = {
-    theme,
-    onThemeChange: setTheme,
-    layout,
-    onLayoutChange: setLayout,
-    fontSize,
-    onFontSizeChange: setFontSize,
-    highContrast,
-    onHighContrastChange: setHighContrast,
-    reducedMotion,
-    onReducedMotionChange: setReducedMotion,
-    onLogout,
-  };
 
   return (
     <main
@@ -96,7 +67,7 @@ export default function SettingsPage({ onLogout }) {
                       <h2 className="mb-4 text-xl font-bold text-[#1f2757] dark:text-white">
                         {tab.label}
                       </h2>
-                      <Content {...sharedTabProps} />
+                      <Content onLogout={onLogout} />
                     </div>
                   );
                 })}

@@ -1,10 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { APIProvider, useMapsLibrary } from '@vis.gl/react-google-maps';
-import { ArrowRight, MapPin, Search, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, MapPin, Search, Upload, X } from 'lucide-react';
 import { apiJson } from '../../api';
 
 const phases = ['Basic Info', 'Time'];
 const GOOGLE_MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
+const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
 function dateTimeParts(value) {
   if (!value) return { date: '', time: '' };
@@ -132,6 +134,8 @@ export default function CreatePin({ onClose, mode = 'create', pin, onSave }) {
   const initialEndDate = pin?.endDate ?? (pin?.is_all_day && initialEnd.date ? previousDate(initialEnd.date) : initialEnd.date) ?? '';
   const [title, setTitle] = useState(pin?.title ?? pin?.label ?? '');
   const [description, setDescription] = useState(pin?.description ?? '');
+  const [image, setImage] = useState(pin?.image_url ?? '');
+  const [imageFile, setImageFile] = useState(null);
   const [locationName, setLocationName] = useState(pin?.location_name ?? '');
   const [latitude, setLatitude] = useState(pin?.latitude ?? null);
   const [longitude, setLongitude] = useState(pin?.longitude ?? null);
@@ -151,6 +155,7 @@ export default function CreatePin({ onClose, mode = 'create', pin, onSave }) {
   const hasUnsavedChanges =
     title !== (pin?.title ?? pin?.label ?? '') ||
     description !== (pin?.description ?? '') ||
+    imageFile !== null ||
     locationName !== (pin?.location_name ?? '') ||
     latitude !== (pin?.latitude ?? null) ||
     longitude !== (pin?.longitude ?? null) ||
@@ -164,6 +169,27 @@ export default function CreatePin({ onClose, mode = 'create', pin, onSave }) {
     if (!hasUnsavedChanges || window.confirm('You have unsaved changes. Are you sure you want to exit?')) {
       onClose();
     }
+  };
+
+  const handleImageChange = (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (!IMAGE_TYPES.includes(file.type)) {
+      setError('Photo must be a JPG, PNG or WebP image.');
+      return;
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      setError('Photo must be 5 MB or smaller.');
+      return;
+    }
+    setError('');
+    setImageFile(file);
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') setImage(reader.result);
+    };
+    reader.readAsDataURL(file);
   };
 
   const handleSave = async () => {
@@ -200,10 +226,22 @@ export default function CreatePin({ onClose, mode = 'create', pin, onSave }) {
 
     setIsSaving(true);
     try {
+      let requestBody = JSON.stringify(body);
+      let headers = { 'Content-Type': 'application/json' };
+      if (imageFile) {
+        const formData = new FormData();
+        Object.entries(body).forEach(([key, value]) => {
+          if (value !== null && value !== undefined) formData.append(key, String(value));
+          else if (key === 'description') formData.append(key, '');
+        });
+        formData.append('image', imageFile);
+        requestBody = formData;
+        headers = {};
+      }
       const savedPin = await apiJson(isEditing ? `/pins/${pin.id}` : '/pins', {
         method: isEditing ? 'PATCH' : 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
+        headers,
+        body: requestBody,
       });
       const savedStart = dateTimeParts(savedPin.starts_at);
       const savedEnd = dateTimeParts(savedPin.ends_at);
@@ -212,7 +250,7 @@ export default function CreatePin({ onClose, mode = 'create', pin, onSave }) {
         ...savedPin,
         key: savedPin.id,
         label: savedPin.title,
-        image: pin?.image ?? '/isometric-3d-map.png',
+        image: savedPin.image_url ?? pin?.image_url ?? pin?.image ?? '/isometric-3d-map.png',
         date: savedStart.date,
         endDate: savedPin.is_all_day ? previousDate(savedEnd.date) : savedEnd.date,
         startTime: savedStart.time,
@@ -242,13 +280,22 @@ export default function CreatePin({ onClose, mode = 'create', pin, onSave }) {
 
           <div className="mt-6 grid grid-cols-2 gap-4">
             {phases.map((name, index) => (
-              <div key={name} className="flex flex-col gap-3">
+              <button
+                key={name}
+                type="button"
+                onClick={() => {
+                  setError('');
+                  setPhase(index);
+                }}
+                aria-current={index === phase ? 'step' : undefined}
+                className="flex w-full flex-col gap-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+              >
                 <div className="flex items-center gap-2">
                   <div className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold ${index === phase ? 'bg-violet-600 text-white' : 'bg-violet-50 text-slate-400'}`}>{index + 1}</div>
                   <span className={`text-sm font-medium ${index === phase ? 'text-violet-700' : 'text-slate-400'}`}>{name}</span>
                 </div>
                 <div className={`h-1 rounded-full ${index === phase ? 'bg-violet-600' : 'bg-violet-100'}`} />
-              </div>
+              </button>
             ))}
           </div>
 
@@ -259,6 +306,26 @@ export default function CreatePin({ onClose, mode = 'create', pin, onSave }) {
                 <div className="flex min-h-20 items-center gap-3 rounded-xl border border-violet-100 bg-white px-4 py-3">
                   <MapPin className="h-5 w-5 shrink-0 text-violet-500" />
                   <p className="text-sm text-slate-600">{locationName || 'Choose a location from the suggestions.'}</p>
+                </div>
+                <div className="mt-5">
+                  <label className="relative flex h-36 cursor-pointer flex-col items-center justify-center gap-3 overflow-hidden rounded-xl border-2 border-dashed border-violet-200 bg-white">
+                    {image ? (
+                      <img src={image} alt="Pin photo preview" className="absolute inset-0 h-full w-full object-cover" />
+                    ) : (
+                      <Upload className="h-9 w-9 text-violet-500" />
+                    )}
+                    <span className="relative rounded-lg bg-white/90 px-3 py-2 text-sm font-medium text-violet-700">
+                      {image ? 'Change photo' : 'Upload a photo'}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      aria-label="Upload a pin photo"
+                      onChange={handleImageChange}
+                      className="sr-only"
+                    />
+                  </label>
+                  <p className="mt-2 text-xs text-slate-500">JPG, PNG or WebP, up to 5 MB.</p>
                 </div>
                 <label className="mt-5 block text-sm font-semibold text-[#1f2757]">Location <span className="text-red-500">*</span></label>
                 {GOOGLE_MAPS_API_KEY ? (
@@ -340,16 +407,19 @@ export default function CreatePin({ onClose, mode = 'create', pin, onSave }) {
     </label>
   </div>
 )}
-              {(isAllDay || isMultiDay) && <p className="mt-3 text-sm text-slate-500">{isMultiDay ? 'This event runs all day from the start date through the end date.' : 'This date will be stored from midnight to midnight the following day.'}</p>}
+              {isMultiDay && <p className="mt-3 text-sm text-slate-500">This event runs all day from the start date through the end date.</p>}
             </div>
           )}
 
           {error && <p role="alert" className="mt-4 text-sm text-red-600">{error}</p>}
           <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-5">
-            <button type="button" onClick={() => setPhase(0)} className={`rounded-xl bg-violet-600 px-5 py-3 text-sm font-semibold text-white ${phase === 0 ? 'invisible' : ''}`}>Back</button>
+            <button type="button" onClick={() => { setError(''); setPhase(0); }} className={`flex items-center gap-2 rounded-xl bg-violet-600 px-6 py-3 text-sm font-semibold text-white ${phase === 0 ? 'invisible' : ''}`}>
+              <ArrowLeft className="h-4 w-4" />
+              Back
+            </button>
             <div className="ml-auto flex gap-3">
               {phase === 0 ? (
-                <button type="button" onClick={() => { setError(''); setPhase(1); }} className="flex items-center gap-2 rounded-xl border border-violet-600 px-6 py-3 text-sm font-semibold text-violet-600 hover:bg-violet-50">
+                <button type="button" onClick={() => { setError(''); setPhase(1); }} className="flex items-center gap-2 rounded-xl bg-violet-600 px-6 py-3 text-sm font-semibold text-white">
                   Next <ArrowRight className="h-4 w-4" />
                 </button>
               ) : (

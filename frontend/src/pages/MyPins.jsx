@@ -1,8 +1,10 @@
 import React, { useContext, useEffect, useState } from 'react';
 import { Search, Pencil } from 'lucide-react';
 import CreatePin from '../components/pins/CreatePin';
+import PinImage from '../components/pins/PinImage';
 import { gridSpacing, LayoutContext } from '../components/settings/LayoutContext';
 import { apiJson, readAuthSession } from '../api';
+import { collectionColor } from '../data/collectionColors';
 
 function toPinView(pin) {
   const startsAt = pin.starts_at ? new Date(pin.starts_at) : null;
@@ -24,7 +26,7 @@ function toPinView(pin) {
     ...pin,
     key: pin.id,
     label: pin.title,
-    image: '/isometric-3d-map.png',
+    image: pin.image_url ?? '/isometric-3d-map.png',
     date: datePart(startsAt),
     endDate: displayEndDate,
     startTime: timePart(startsAt),
@@ -32,7 +34,7 @@ function toPinView(pin) {
   };
 }
 
-export default function MyPins({ onPinSaved, pinsVersion  = 0}) {
+export default function MyPins({ onPinSaved, onPinClick, pinsVersion = 0, collections = [], pinsWithCollections = [] }) {
   const [search, setSearch] = useState('');
   const [editingPin, setEditingPin] = useState(null);
   const [pins, setPins] = useState([]);
@@ -65,9 +67,17 @@ export default function MyPins({ onPinSaved, pinsVersion  = 0}) {
     };
   }, [isLoggedIn, pinsVersion]);
 
-  const filteredPins = pins.filter((pin) =>
-    `${pin.label} ${pin.location_name ?? ''}`.toLowerCase().includes(search.toLowerCase())
-  );
+  const collectionIdsByPin = new Map(pinsWithCollections.map((pin) => [pin.id, pin.collectionIds ?? []]));
+  const collectionTitlesById = new Map(collections.map((collection) => [collection.id, collection.title]));
+  const normalizedSearch = search.trim().toLowerCase();
+  const filteredPins = pins.filter((pin) => {
+    const collectionNames = (collectionIdsByPin.get(pin.id) ?? [])
+      .map((collectionId) => collectionTitlesById.get(collectionId) ?? '')
+      .join(' ');
+    return `${pin.label} ${pin.location_name ?? ''} ${collectionNames}`
+      .toLowerCase()
+      .includes(normalizedSearch);
+  });
   const formatTime = (value) => {
     if (!value) return '';
     const [hours, minutes] = value.split(':').map(Number);
@@ -108,14 +118,30 @@ export default function MyPins({ onPinSaved, pinsVersion  = 0}) {
       {!isLoading && !error && filteredPins.length > 0 && (
         <div className={`grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 ${gridSpacing[layout]}`}>
           {filteredPins.map((pin) => (
-            <div key={pin.key} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-              <img src={pin.image} alt={pin.label} className="h-44 w-full bg-violet-50 object-cover" />
+            <div
+              key={pin.key}
+              className="cursor-pointer overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md focus:outline-none focus:ring-2 focus:ring-violet-400"
+              role="group"
+              tabIndex={0}
+              aria-label={`View details for ${pin.label}`}
+              onClick={() => onPinClick?.(pin)}
+              onKeyDown={(event) => {
+                if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
+                  event.preventDefault();
+                  onPinClick?.(pin);
+                }
+              }}
+            >
+              <PinImage imageUrl={pin.image_url} title={pin.label} className="h-44 w-full" />
               <div className="p-6">
                 <div className="flex items-start justify-between gap-3">
                   <h2 className="text-xl font-bold text-[#1f2757]">{pin.label}</h2>
                   <button
                     type="button"
-                    onClick={() => setEditingPin(pin)}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      setEditingPin(pin);
+                    }}
                     className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
                     aria-label={`Edit ${pin.label}`}
                   >
@@ -123,6 +149,31 @@ export default function MyPins({ onPinSaved, pinsVersion  = 0}) {
                     Edit
                   </button>
                 </div>
+                {(() => {
+                  const pinCollectionIds = collectionIdsByPin.get(pin.id) ?? [];
+                  const pinCollections = collections
+                    .map((collection, index) => ({ collection, index }))
+                    .filter(({ collection }) => pinCollectionIds.includes(collection.id));
+                  return pinCollections.length > 0 && (
+                    <div className="mt-3 flex flex-wrap gap-2" aria-label="Collections">
+                      {pinCollections.map(({ collection, index }) => {
+                        const color = collectionColor(index);
+                        return (
+                          <a
+                            key={collection.id}
+                            href={`/collections/${collection.id}`}
+                            onClick={(event) => event.stopPropagation()}
+                            className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold hover:opacity-80"
+                            style={{ borderColor: color, backgroundColor: `${color}18` }}
+                          >
+                            <span className="h-2 w-2 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" />
+                            {collection.title}
+                          </a>
+                        );
+                      })}
+                    </div>
+                  );
+                })()}
                 {pin.location_name && <p className="mt-2 text-sm text-slate-600">{pin.location_name}</p>}
                 {pin.description && <p className="mt-2 text-sm text-slate-600">{pin.description}</p>}
                 {(pin.date || pin.startTime || pin.endTime) && (

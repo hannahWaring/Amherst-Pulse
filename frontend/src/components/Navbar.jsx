@@ -8,14 +8,14 @@ export default function Navbar() {
     <header className="flex h-16 w-full items-center justify-between border-b border-slate-200 bg-white px-6 dark:border-[#30363d] dark:bg-[#161b22]">
 
         {/* Logo */}
-        <div className = "flex items-center gap-2">
+        <a href="/home" aria-label="Amherst Pulse home" className="flex items-center gap-2">
             <div className = "flex h-10 w-10 items-center justify-center rounded-full bg-indigo-500">
                 <MapPin className="h-5 w-5 text-white" />
             </div>
             <span className = "text-xl font-bold text-[#1f2757] dark:text-white" >
                 Amherst <span className="text-[#6b4df6]">Pulse</span>
             </span>
-        </div>
+        </a>
 
         {/*Search*/}
               <div className="mx-6 flex w-full max-w-lg items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-2 dark:border-[#30363d] dark:bg-[#0d1117]">

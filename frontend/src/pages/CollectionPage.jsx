@@ -1,10 +1,11 @@
 import React, { useContext, useEffect, useState } from 'react';
 import { Card, CardContent, Typography } from '@mui/material';
-import { ArrowLeft, MapPin, Pencil } from 'lucide-react';
+import { ArrowLeft, MapPin, Pencil, Plus, X } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Sidebar from '../components/Sidebar';
 import MapGGAPI from '../components/map_gg_api';
 import CreatePin from '../components/pins/CreatePin';
+import PinImage from '../components/pins/PinImage';
 import CreateCollection from '../components/collections/CreateCollection';
 import CollectionImage from '../components/collections/CollectionImage';
 import { publicCollections } from '../data/publicCollections';
@@ -29,6 +30,7 @@ export default function CollectionPage({ collectionId }) {
   const [isCreateCollectionOpen, setIsCreateCollectionOpen] = useState(false);
   const [isEditCollectionOpen, setIsEditCollectionOpen] = useState(false);
   const [collection, setCollection] = useState(null);
+  const [expandedPinId, setExpandedPinId] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -36,6 +38,7 @@ export default function CollectionPage({ collectionId }) {
   const [availablePins, setAvailablePins] = useState([]);
   const [isLoadingAvailablePins, setIsLoadingAvailablePins] = useState(false);
   const [addingPinId, setAddingPinId] = useState(null);
+  const [removingPinId, setRemovingPinId] = useState(null);
   const [addPinError, setAddPinError] = useState('');
 
 async function openAddPins() {
@@ -84,10 +87,31 @@ async function addExistingPin(pin) {
   }
 }
 
+async function removeExistingPin(pin) {
+  if (removingPinId) return;
+
+  setRemovingPinId(pin.id);
+  setAddPinError('');
+
+  try {
+    await apiJson(`/collections/${collectionId}/deletePin/${pin.id}`, { method: 'DELETE' });
+    setCollection((current) => current ? {
+      ...current,
+      pins: (current.pins ?? []).filter((item) => item.id !== pin.id),
+    } : current);
+    setExpandedPinId((current) => current === pin.id ? null : current);
+  } catch (requestError) {
+    setAddPinError(requestError.message || 'Could not remove this pin.');
+  } finally {
+    setRemovingPinId(null);
+  }
+}
+
   useEffect(() => {
     let isCurrent = true;
     setIsLoading(true);
     setError('');
+    setExpandedPinId(null);
 
     if (!isUuid(collectionId)) {
       setCollection(publicCollections.find((item) => String(item.id) === String(collectionId)) ?? null);
@@ -205,8 +229,9 @@ async function addExistingPin(pin) {
       onClick={openAddPins}
       className="rounded-xl bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-700"
     >
-      Add existing pin
+      Edit Pins
     </button>
+    {addPinError && <p role="alert" className="mt-2 text-sm text-red-600">{addPinError}</p>}
 
     {isAddPinOpen && (
       <div className="mt-3 rounded-xl border border-slate-200 bg-white p-4">
@@ -229,26 +254,19 @@ async function addExistingPin(pin) {
           </p>
         )}
 
-        {addPinError && (
-          <p role="alert" className="mt-3 text-sm text-red-600">
-            {addPinError}
-          </p>
-        )}
-
-        {!isLoadingAvailablePins && !addPinError &&
-          availablePins.length === 0 && (
+        {!isLoadingAvailablePins && !addPinError && availablePins.length === 0 && (
             <p className="mt-3 text-sm text-slate-500">
               No pins yet. Create a pin first.
             </p>
           )}
 
-        <ul className="mt-3 space-y-2">
-          {availablePins.map((pin) => {
-            const isAdded = collection.pins?.some(
-              (item) => item.id === pin.id
-            );
+        {!isLoadingAvailablePins && !addPinError && availablePins.length > 0 &&
+          availablePins.every((pin) => collection.pins?.some((item) => item.id === pin.id)) && (
+            <p className="mt-3 text-sm text-slate-500">All your pins are already in this collection.</p>
+          )}
 
-            return (
+        <ul className="mt-3 space-y-2">
+          {availablePins.filter((pin) => !collection.pins?.some((item) => item.id === pin.id)).map((pin) => (
               <li
                 key={pin.id}
                 className="flex items-center justify-between gap-3"
@@ -259,16 +277,14 @@ async function addExistingPin(pin) {
                 <button
                   type="button"
                   onClick={() => addExistingPin(pin)}
-                  disabled={isAdded || addingPinId !== null}
-                  className="rounded-lg border border-slate-200 px-3 py-2 text-sm disabled:opacity-50"
+                  disabled={addingPinId !== null || removingPinId !== null}
+                  aria-label={`Add ${pin.title} to this collection`}
+                  className="rounded-full border border-slate-200 p-2 text-violet-700 hover:bg-violet-50 disabled:opacity-50"
                 >
-                  {isAdded
-                    ? 'Added'
-                    : addingPinId === pin.id ? 'Adding...' : 'Add'}
+                  {addingPinId === pin.id ? <span className="px-1 text-xs">Adding…</span> : <Plus className="h-4 w-4" />}
                 </button>
               </li>
-            );
-          })}
+          ))}
         </ul>
       </div>
     )}
@@ -281,13 +297,45 @@ async function addExistingPin(pin) {
                     {(collection.pins ?? []).map((pin) => (
                       <li
                         key={pin.id}
-                        className={`flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 ${rowSpacing[layout]}`}
+                        className={`flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 ${rowSpacing[layout]} ${expandedPinId === pin.id ? 'ring-2 ring-violet-200' : ''}`}
                       >
-                        <MapPin className="h-5 w-5 shrink-0 text-[#6b4df6]" />
-                        <div>
-                          <p className="text-sm font-semibold text-[#1f2757]">{pin.name}</p>
-                          <p className="text-xs text-slate-500">{pin.location}</p>
-                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setExpandedPinId((current) => current === pin.id ? null : pin.id)}
+                          aria-expanded={expandedPinId === pin.id}
+                          className="flex min-w-0 flex-1 items-start gap-3 py-1 text-left"
+                        >
+                          <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[#6b4df6]" />
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-semibold text-[#1f2757]">{pin.name}</p>
+                            <p className="text-xs text-slate-500">{pin.location}</p>
+                            {expandedPinId === pin.id && (
+                              <div className="mt-3 space-y-2 pb-1">
+                                <PinImage imageUrl={pin.image_url} title={pin.name} className="h-36 w-full rounded-lg" />
+                                {pin.description && <p className="whitespace-pre-wrap text-sm leading-5 text-slate-600">{pin.description}</p>}
+                                {pin.starts_at && (
+                                  <p className="text-xs text-slate-500">
+                                    {new Date(pin.starts_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                                    {!pin.is_all_day && ` · ${new Date(pin.starts_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`}
+                                    {pin.is_all_day && ' · All day'}
+                                  </p>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        </button>
+                        {canEditCollection && isUuid(collectionId) && isAddPinOpen && (
+                          <button
+                            type="button"
+                            onClick={() => removeExistingPin(pin)}
+                            disabled={removingPinId !== null || addingPinId !== null}
+                            aria-label={`Remove ${pin.name} from this collection`}
+                            className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50"
+                          >
+                            <X className="h-4 w-4" aria-hidden="true" />
+                            {removingPinId === pin.id ? 'Removing…' : 'Remove pin'}
+                          </button>
+                        )}
                       </li>
                     ))}
                   </ul>
@@ -300,6 +348,7 @@ async function addExistingPin(pin) {
           {collection && (
             <div className="h-96 shrink-0 border-t border-slate-200 lg:h-auto lg:flex-1 lg:border-l lg:border-t-0">
               <MapGGAPI
+                key={expandedPinId ?? collection.id}
                 pins={(collection.pins ?? [])
                   .filter((pin) => typeof pin.lat === 'number' && typeof pin.lng === 'number')
                   .map((pin) => ({
@@ -308,6 +357,14 @@ async function addExistingPin(pin) {
                   longitude: pin.lng,
                   color: '#6b4df6',
                   }))}
+                center={(() => {
+                  const pin = collection.pins?.find((item) => item.id === expandedPinId);
+                  return pin && typeof pin.lat === 'number' && typeof pin.lng === 'number'
+                    ? { lat: pin.lat, lng: pin.lng }
+                    : undefined;
+                })()}
+                zoom={expandedPinId ? 18 : 12}
+                onPinClick={(pin) => setExpandedPinId(pin.id)}
               />
             </div>
           )}
