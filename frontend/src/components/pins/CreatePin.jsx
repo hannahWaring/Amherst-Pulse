@@ -146,8 +146,7 @@ export default function CreatePin({ onClose, mode = 'create', pin, onSave }) {
   const [startTime, setStartTime] = useState(pin?.startTime ?? initialStart.time);
   const [endTime, setEndTime] = useState(pin?.endTime ?? initialEnd.time);
   const [isAllDay, setIsAllDay] = useState(pin?.is_all_day ?? false);
-  const isMultiDay = Boolean(endDate && date && endDate !== date);
-  const hasTime = !isAllDay && !isMultiDay;
+  const hasTime = !isAllDay ;
   const [phase, setPhase] = useState(0);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
@@ -380,10 +379,15 @@ export default function CreatePin({ onClose, mode = 'create', pin, onSave }) {
                   className="mt-2 block rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-[inherit] text-slate-700"
                 />
               </label>
-              <label className="mt-4 flex items-center gap-2 text-sm font-medium text-slate-700">
-                <input type="checkbox" checked={isAllDay || isMultiDay} disabled={isMultiDay} onChange={(event) => setIsAllDay(event.target.checked)} className="accent-violet-600" />
-                {isMultiDay ? 'Multi-day · all day' : 'All day'}
-              </label>
+             <label className="mt-4 flex items-center gap-2 text-sm font-medium text-slate-700">
+  <input
+    type="checkbox"
+    checked={isAllDay}
+    onChange={(event) => setIsAllDay(event.target.checked)}
+    className="accent-violet-600"
+  />
+  All day
+</label>
               {hasTime && (
   <div className="mt-4 flex flex-wrap gap-4">
     <label className="flex flex-col gap-2 text-sm font-semibold text-[#1f2757]">
@@ -407,7 +411,6 @@ export default function CreatePin({ onClose, mode = 'create', pin, onSave }) {
     </label>
   </div>
 )}
-              {isMultiDay && <p className="mt-3 text-sm text-slate-500">This event runs all day from the start date through the end date.</p>}
             </div>
           )}
 
