@@ -18,23 +18,53 @@ const phases = ["Basic Info", "Add Pins", "Sharing"];
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
-export default function CreateCollection({ onClose, mode = "create", collection, onSave }) {
+const primaryButton =
+  "flex items-center gap-2 rounded-xl bg-[#881c1c] px-6 py-3 text-sm font-semibold text-white hover:bg-[#741717] disabled:opacity-60";
+
+const textField =
+  "w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 outline-none focus:border-[#b04a4a] focus:ring-2 focus:ring-[#f5dada]";
+
+const visibilityOptions = [
+  {
+    value: "public",
+    label: "Public",
+    detail: "Anyone can find and view this collection.",
+    Icon: Globe2,
+  },
+  {
+    value: "private",
+    label: "Private",
+    detail: "Only you and collection members can view it.",
+    Icon: LockKeyhole,
+  },
+];
+
+export default function CreateCollection({
+  onClose,
+  mode = "create",
+  collection,
+  onSave,
+}) {
   const isEditing = mode === "edit";
   const session = readAuthSession();
+
   const canManageMembers = Boolean(
     isEditing &&
-    collection?.id &&
-    collection?.owner_id &&
-    session?.access_token &&
-    collection.owner_id === session.user?.id
+      collection?.id &&
+      collection?.owner_id &&
+      session?.access_token &&
+      collection.owner_id === session.user?.id
   );
-  const membersPath = canManageMembers ? `/collections/${collection.id}/members` : null;
+
+  const membersPath = canManageMembers
+    ? `/collections/${collection.id}/members`
+    : null;
 
   const initialValues = useRef({
     title: collection?.title ?? "",
     description: collection?.description ?? "",
     image: collection?.image_url ?? "",
-    pinKeys: collection?.pins.map((pin) => pin.key ?? `${collection.id}-${pin.id}`) ?? [],
+    pinIds: (collection?.pins ?? []).map((pin) => pin.id),
     visibility: collection?.visibility ?? "private",
   }).current;
 
@@ -44,8 +74,12 @@ export default function CreateCollection({ onClose, mode = "create", collection,
   const [image, setImage] = useState(initialValues.image);
   const [imageFile, setImageFile] = useState(null);
   const [pinQuery, setPinQuery] = useState("");
-  const [selectedPins, setSelectedPins] = useState(initialValues.pinKeys);
+  const [selectedPins, setSelectedPins] = useState(initialValues.pinIds);
+  const [linkedPinIds, setLinkedPinIds] = useState(initialValues.pinIds);
+  const [availablePins, setAvailablePins] = useState([]);
+  const [pinLoadError, setPinLoadError] = useState("");
   const [visibility, setVisibility] = useState(initialValues.visibility);
+
   const [collaboratorQuery, setCollaboratorQuery] = useState("");
   const [memberRole, setMemberRole] = useState("collaborator");
   const [pendingMembers, setPendingMembers] = useState([]);
@@ -56,10 +90,9 @@ export default function CreateCollection({ onClose, mode = "create", collection,
   const [memberListError, setMemberListError] = useState("");
   const [memberAddError, setMemberAddError] = useState("");
   const [memberNotice, setMemberNotice] = useState("");
+
   const [createdCollection, setCreatedCollection] = useState(null);
-  const [linkedPinIds, setLinkedPinIds] = useState([]);
-  const [availablePins, setAvailablePins] = useState([]);
-  const [pinLoadError, setPinLoadError] = useState("");
+  const [savedEdit, setSavedEdit] = useState(null);
   const [saveError, setSaveError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
 
@@ -71,10 +104,10 @@ export default function CreateCollection({ onClose, mode = "create", collection,
 
     apiJson("/pins/mine")
       .then((pins) => {
-        if (isCurrent) setAvailablePins(pins.map((pin) => ({ ...pin, key: pin.id })));
+        if (isCurrent) setAvailablePins(pins);
       })
       .catch((error) => {
-        if (isCurrent) setPinLoadError(error.message);
+        if (isCurrent) setPinLoadError(error.message || "Could not load your pins.");
       });
 
     return () => {
@@ -106,8 +139,30 @@ export default function CreateCollection({ onClose, mode = "create", collection,
     };
   }, [membersPath, phase, memberListVersion]);
 
-  const filteredPins = availablePins.filter((pin) =>
-    `${pin.title} ${pin.location_name ?? ""}`.toLowerCase().includes(pinQuery.trim().toLowerCase())
+  const pinsById = new Map(
+    availablePins.map((pin) => [
+      pin.id,
+      {
+        ...pin,
+        key: pin.id,
+        name: pin.title,
+        location: pin.location_name ?? "",
+        lat: pin.latitude,
+        lng: pin.longitude,
+      },
+    ])
+  );
+
+  // Include pins already in the collection, even if they aren't in My Pins.
+  for (const pin of collection?.pins ?? []) {
+    pinsById.set(pin.id, { ...pin, key: pin.id });
+  }
+
+  const normalizedPinQuery = pinQuery.trim().toLowerCase();
+  const filteredPins = [...pinsById.values()].filter((pin) =>
+    `${pin.title ?? pin.name ?? ""} ${pin.location_name ?? pin.location ?? ""}`
+      .toLowerCase()
+      .includes(normalizedPinQuery)
   );
 
   const hasUnsavedChanges =
@@ -117,28 +172,26 @@ export default function CreateCollection({ onClose, mode = "create", collection,
     visibility !== initialValues.visibility ||
     ((!isEditing || canManageMembers) && Boolean(collaboratorQuery.trim())) ||
     (!isEditing && pendingMembers.length > 0) ||
-    JSON.stringify([...selectedPins].sort()) !== JSON.stringify([...initialValues.pinKeys].sort());
+    JSON.stringify([...selectedPins].sort()) !== JSON.stringify([...initialValues.pinIds].sort());
 
-  const notifySaved = (savedCollection, addedPinIds) => {
+  const notifySaved = (savedCollection, savedPinIds) => {
     onSave?.({
       ...collection,
       ...savedCollection,
       image_url: savedCollection.image_url ?? collection?.image_url ?? null,
-      pins: [
-        ...(collection?.pins ?? []),
-        ...availablePins.filter((pin) => addedPinIds.includes(pin.id)),
-      ],
+      pins: savedPinIds.map((id) => pinsById.get(id)).filter(Boolean),
     });
   };
 
   const handleClose = () => {
     if (isBusy) return;
 
-    if (createdCollection) {
+    const partiallySavedCollection = createdCollection ?? savedEdit;
+    if (partiallySavedCollection) {
       if (!window.confirm("This collection is already saved. Close without retrying any remaining changes?")) {
         return;
       }
-      notifySaved(createdCollection, linkedPinIds);
+      notifySaved(partiallySavedCollection, linkedPinIds);
       onClose();
       return;
     }
@@ -174,13 +227,15 @@ export default function CreateCollection({ onClose, mode = "create", collection,
   };
 
   const handleNext = () => {
+    if (isBusy) return;
     setSaveError("");
-    if (phase < phases.length - 1) setPhase((prevPhase) => prevPhase + 1);
+    setPhase((current) => Math.min(current + 1, phases.length - 1));
   };
 
   const handleBack = () => {
+    if (isBusy || isCollectionAlreadyCreated) return;
     setSaveError("");
-    setPhase((prevPhase) => prevPhase - 1);
+    setPhase((current) => Math.max(current - 1, 0));
   };
 
   const buildCollectionRequest = () => {
@@ -205,7 +260,7 @@ export default function CreateCollection({ onClose, mode = "create", collection,
 
   const handleQueueMember = () => {
     const username = collaboratorQuery.trim();
-    if (!username) return;
+    if (!username || isBusy) return;
 
     if (pendingMembers.some((member) => member.username === username)) {
       setSaveError(`${username} is already on the list.`);
@@ -267,32 +322,57 @@ export default function CreateCollection({ onClose, mode = "create", collection,
         }
       );
 
-      if (!isEditing) setCreatedCollection(savedCollection);
+      if (isEditing) {
+        setSavedEdit(savedCollection);
+      } else {
+        setCreatedCollection(savedCollection);
+      }
 
-      const existingPinIds = new Set((collection?.pins ?? []).map((pin) => pin.id));
-      const pinsToAdd = selectedPins.filter((pinId) =>
-        !existingPinIds.has(pinId) && !linkedPinIds.includes(pinId)
-      );
+      const linkedIds = new Set(linkedPinIds);
+      const selectedIds = new Set(selectedPins);
+      const pinsToAdd = selectedPins.filter((pinId) => !linkedIds.has(pinId));
+      const pinsToRemove = isEditing
+        ? linkedPinIds.filter((pinId) => !selectedIds.has(pinId))
+        : [];
 
-      const pinResults = await Promise.allSettled(
-        pinsToAdd.map((pinId) =>
-          apiJson(`/collections/${savedCollection.id}/addPin`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ pin_id: pinId }),
-          })
-        )
-      );
+      const [addResults, removeResults] = await Promise.all([
+        Promise.allSettled(
+          pinsToAdd.map((pinId) =>
+            apiJson(`/collections/${savedCollection.id}/addPin`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ pin_id: pinId }),
+            })
+          )
+        ),
+        Promise.allSettled(
+          pinsToRemove.map((pinId) =>
+            apiJson(`/collections/${savedCollection.id}/deletePin/${pinId}`, {
+              method: "DELETE",
+            })
+          )
+        ),
+      ]);
 
-      const addedPinIds = [
-        ...linkedPinIds,
-        ...pinsToAdd.filter((_, index) => pinResults[index].status === "fulfilled"),
-      ];
-      setLinkedPinIds(addedPinIds);
+      addResults.forEach((result, index) => {
+        if (result.status === "fulfilled") linkedIds.add(pinsToAdd[index]);
+      });
+
+      removeResults.forEach((result, index) => {
+        if (result.status === "fulfilled") linkedIds.delete(pinsToRemove[index]);
+      });
+
+      const savedPinIds = [...linkedIds];
+      setLinkedPinIds(savedPinIds);
 
       const errors = [];
-      if (pinResults.some((result) => result.status === "rejected")) {
+
+      if (addResults.some((result) => result.status === "rejected")) {
         errors.push("Some pins could not be added.");
+      }
+
+      if (removeResults.some((result) => result.status === "rejected")) {
+        errors.push("Some pins could not be removed.");
       }
 
       if (!isEditing) {
@@ -312,6 +392,7 @@ export default function CreateCollection({ onClose, mode = "create", collection,
           errors.push(`${member.username}: ${result.reason?.message || "Could not add member."}`);
           return true;
         });
+
         setPendingMembers(failedMembers);
       }
 
@@ -320,21 +401,21 @@ export default function CreateCollection({ onClose, mode = "create", collection,
         return;
       }
 
-      notifySaved(savedCollection, addedPinIds);
+      notifySaved(savedCollection, savedPinIds);
       setPhase(0);
       onClose();
-    } catch (requestError) {
-      setSaveError(requestError.message || "The collection could not be saved.");
+    } catch (error) {
+      setSaveError(error.message || "The collection could not be saved.");
     } finally {
       setIsSaving(false);
     }
   };
 
-  function phase1() {
+  function renderBasicInfo() {
     return (
       <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
-        <div className="rounded-2xl bg-[#F8F6FF] p-5">
-          <label className="relative flex h-48 cursor-pointer flex-col items-center justify-center gap-3 overflow-hidden rounded-xl border-2 border-dashed border-violet-200 bg-white">
+        <div className="rounded-2xl bg-[#fdf5f5] p-5">
+          <label className="relative flex h-48 cursor-pointer flex-col items-center justify-center gap-3 overflow-hidden rounded-xl border-2 border-dashed border-[#edc2c2] bg-white">
             {image ? (
               <img
                 src={image}
@@ -342,11 +423,13 @@ export default function CreateCollection({ onClose, mode = "create", collection,
                 className="absolute inset-0 h-full w-full object-cover"
               />
             ) : (
-              <Upload className="h-10 w-10 text-violet-500" />
+              <Upload className="h-10 w-10 text-[#881c1c]" />
             )}
-            <span className="relative rounded-lg bg-white/90 px-3 py-2 text-sm font-medium text-violet-700">
+
+            <span className="relative rounded-lg bg-white/90 px-3 py-2 text-sm font-medium text-[#741717]">
               {image ? "Change cover photo" : "Upload cover photo"}
             </span>
+
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp"
@@ -355,6 +438,7 @@ export default function CreateCollection({ onClose, mode = "create", collection,
               className="sr-only"
             />
           </label>
+
           <p className="mt-3 text-xs text-slate-400">
             Upload a cover photo for your collection.
           </p>
@@ -362,28 +446,38 @@ export default function CreateCollection({ onClose, mode = "create", collection,
 
         <div className="flex flex-col gap-5 py-2">
           <div>
-            <label className="mb-2 block text-sm font-semibold text-[#1f2757]">
+            <label
+              htmlFor="collection-title"
+              className="mb-2 block text-sm font-semibold text-[#1f2757]"
+            >
               Collection Title <span className="text-red-500">*</span>
             </label>
+
             <input
+              id="collection-title"
               type="text"
               value={title}
               onChange={(event) => setTitle(event.target.value)}
               placeholder="e.g. Study Spots on Campus"
-              className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-100"
+              className={textField}
             />
           </div>
 
           <div>
-            <label className="mb-2 block text-sm font-semibold text-[#1f2757]">
+            <label
+              htmlFor="collection-description"
+              className="mb-2 block text-sm font-semibold text-[#1f2757]"
+            >
               Description
             </label>
+
             <textarea
+              id="collection-description"
               rows={5}
               value={description}
               onChange={(event) => setDescription(event.target.value)}
               placeholder="What's your collection all about?"
-              className="w-full resize-none rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-100"
+              className={`${textField} resize-none`}
             />
           </div>
         </div>
@@ -391,14 +485,14 @@ export default function CreateCollection({ onClose, mode = "create", collection,
     );
   }
 
-  function phase2() {
+  function renderPins() {
     return (
       <div className="mt-2">
         <label
-          className="mb-2 block text-sm font-semibold text-[#1f2757]"
           htmlFor="collection-pin-search"
+          className="mb-2 block text-sm font-semibold text-[#1f2757]"
         >
-          Search My Pins
+          {isEditing ? "Search pins" : "Search My Pins"}
         </label>
 
         <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3">
@@ -413,35 +507,47 @@ export default function CreateCollection({ onClose, mode = "create", collection,
           />
         </div>
 
-        <p className="mt-2 text-xs text-slate-500">Select pins to add them to this collection.</p>
-        {pinLoadError && <p role="alert" className="mt-3 text-sm text-red-600">{pinLoadError}</p>}
+        <p className="mt-2 text-xs text-slate-500">
+          {isEditing
+            ? "Select pins to add them, or unselect pins to remove them when you save."
+            : "Select pins to add them to this collection."}
+        </p>
+
+        {pinLoadError && (
+          <p role="alert" className="mt-3 text-sm text-red-600">{pinLoadError}</p>
+        )}
 
         <div className="mt-4 grid max-h-64 grid-cols-1 gap-3 overflow-y-auto sm:grid-cols-2">
           {filteredPins.map((pin) => {
-            const isSelected = selectedPins.includes(pin.key);
+            const isSelected = selectedPins.includes(pin.id);
 
             return (
               <button
-                key={pin.key}
+                key={pin.id}
                 type="button"
                 aria-pressed={isSelected}
+                disabled={isBusy}
                 onClick={() => setSelectedPins((current) =>
-                  isSelected ? current.filter((key) => key !== pin.key) : [...current, pin.key]
+                  current.includes(pin.id)
+                    ? current.filter((id) => id !== pin.id)
+                    : [...current, pin.id]
                 )}
                 className={`flex items-start gap-3 rounded-xl border p-4 text-left transition-colors ${
                   isSelected
-                    ? "border-violet-500 bg-violet-50"
-                    : "border-slate-200 bg-white hover:border-violet-300"
+                    ? "border-[#b04a4a] bg-[#fdf5f5]"
+                    : "border-slate-200 bg-white hover:border-[#de9c9c]"
                 }`}
               >
-                <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-violet-600" />
+                <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[#881c1c]" />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold text-[#1f2757]">{pin.title}</span>
+                  <span className="block text-sm font-semibold text-[#1f2757]">
+                    {pin.title ?? pin.name}
+                  </span>
                   <span className="mt-1 block text-xs text-slate-500">
-                    {pin.location_name || "No location"}
+                    {pin.location_name || pin.location || "No location"}
                   </span>
                 </span>
-                {isSelected && <Check className="h-5 w-5 shrink-0 text-violet-600" />}
+                {isSelected && <Check className="h-5 w-5 shrink-0 text-[#881c1c]" />}
               </button>
             );
           })}
@@ -453,12 +559,14 @@ export default function CreateCollection({ onClose, mode = "create", collection,
           )}
         </div>
 
-        <p className="mt-3 text-sm font-medium text-slate-600">{selectedPins.length} pins selected</p>
+        <p className="mt-3 text-sm font-medium text-slate-600">
+          {selectedPins.length} pins selected
+        </p>
       </div>
     );
   }
 
-  function phase3() {
+  function renderSharing() {
     return (
       <div className="mt-2 grid grid-cols-1 gap-8 md:grid-cols-2">
         <fieldset>
@@ -467,27 +575,24 @@ export default function CreateCollection({ onClose, mode = "create", collection,
           </legend>
 
           <div className="flex flex-col gap-3">
-            {[
-              { value: "public", label: "Public", detail: "Anyone can find and view this collection.", Icon: Globe2 },
-              { value: "private", label: "Private", detail: "Only you and collection members can view it.", Icon: LockKeyhole },
-            ].map((option) => (
+            {visibilityOptions.map(({ value, label, detail, Icon }) => (
               <label
-                key={option.value}
+                key={value}
                 className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-4"
               >
                 <input
                   type="radio"
                   name="collection-visibility"
-                  value={option.value}
+                  value={value}
                   disabled={isBusy || isCollectionAlreadyCreated}
-                  checked={visibility === option.value}
-                  onChange={() => setVisibility(option.value)}
-                  className="mt-1 accent-violet-600"
+                  checked={visibility === value}
+                  onChange={() => setVisibility(value)}
+                  className="mt-1 accent-[#881c1c]"
                 />
-                <option.Icon className="mt-0.5 h-5 w-5 shrink-0 text-violet-600" aria-hidden="true" />
+                <Icon className="mt-0.5 h-5 w-5 shrink-0 text-[#881c1c]" aria-hidden="true" />
                 <span>
-                  <span className="block text-sm font-semibold text-[#1f2757]">{option.label}</span>
-                  <span className="mt-1 block text-xs text-slate-500">{option.detail}</span>
+                  <span className="block text-sm font-semibold text-[#1f2757]">{label}</span>
+                  <span className="mt-1 block text-xs text-slate-500">{detail}</span>
                 </span>
               </label>
             ))}
@@ -500,7 +605,7 @@ export default function CreateCollection({ onClose, mode = "create", collection,
               htmlFor="collection-collaborator-search"
               className="mb-2 flex items-center gap-2 text-sm font-semibold text-[#1f2757]"
             >
-              <UserRoundPlus className="h-5 w-5 text-violet-600" aria-hidden="true" />
+              <UserRoundPlus className="h-5 w-5 text-[#881c1c]" aria-hidden="true" />
               Add collaborators
             </label>
 
@@ -538,12 +643,18 @@ export default function CreateCollection({ onClose, mode = "create", collection,
 
             {canManageMembers && (
               <div className="mt-3">
-                {memberAddError && <p role="alert" className="text-sm text-red-600">{memberAddError}</p>}
-                {memberNotice && <p role="status" className="text-sm text-slate-600">{memberNotice}</p>}
-
-                {isLoadingMembers && <p className="text-sm text-slate-500">Loading members…</p>}
-                {memberListError && <p role="alert" className="text-sm text-red-600">{memberListError}</p>}
-
+                {memberAddError && (
+                  <p role="alert" className="text-sm text-red-600">{memberAddError}</p>
+                )}
+                {memberNotice && (
+                  <p role="status" className="text-sm text-slate-600">{memberNotice}</p>
+                )}
+                {isLoadingMembers && (
+                  <p className="text-sm text-slate-500">Loading members…</p>
+                )}
+                {memberListError && (
+                  <p role="alert" className="text-sm text-red-600">{memberListError}</p>
+                )}
                 {!isLoadingMembers && !memberListError && savedMembers.length === 0 && (
                   <p className="text-sm text-slate-500">No members have been added yet.</p>
                 )}
@@ -553,7 +664,9 @@ export default function CreateCollection({ onClose, mode = "create", collection,
                     {savedMembers.map(({ user_id: userId, username, role }) => (
                       <li key={userId} className="flex items-center justify-between gap-2 text-sm">
                         <span>{username ?? "Unknown user"}</span>
-                        <span className="text-slate-500">{role === "viewer" ? "Viewer" : "Collaborator"}</span>
+                        <span className="text-slate-500">
+                          {role === "viewer" ? "Viewer" : "Collaborator"}
+                        </span>
                       </li>
                     ))}
                   </ul>
@@ -568,7 +681,7 @@ export default function CreateCollection({ onClose, mode = "create", collection,
                     <span>{username} · {role === "viewer" ? "Viewer" : "Collaborator"}</span>
                     <button
                       type="button"
-                      disabled={isSaving}
+                      disabled={isBusy}
                       aria-label={`Remove ${username} from the list`}
                       onClick={() => setPendingMembers((current) =>
                         current.filter((member) => member.username !== username)
@@ -590,13 +703,13 @@ export default function CreateCollection({ onClose, mode = "create", collection,
   const renderPhaseContent = () => {
     switch (phase) {
       case 0:
-        return phase1();
+        return renderBasicInfo();
       case 1:
-        return phase2();
+        return renderPins();
       case 2:
-        return phase3();
+        return renderSharing();
       default:
-        return <div>Unknown Phase</div>;
+        return null;
     }
   };
 
@@ -605,7 +718,8 @@ export default function CreateCollection({ onClose, mode = "create", collection,
       <div className="w-full max-w-4xl rounded-3xl bg-white p-6 shadow-2xl">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <NotebookText className="h-6 w-6 text-violin-600" />
+            <NotebookText className="h-6 w-6 text-[#881c1c]" />
+
             <div className="text-left">
               <h2 className="text-2xl font-bold text-[#1f2757]">
                 {isEditing ? "Edit Collection" : "Create New Collection"}
@@ -621,7 +735,7 @@ export default function CreateCollection({ onClose, mode = "create", collection,
             onClick={handleClose}
             disabled={isBusy}
             aria-label="Close Modal"
-            className="rounded-lg-p-2 text-slate-500 hover:bg-slate-100"
+            className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"
           >
             <X className="h-5 w-5" />
           </button>
@@ -638,65 +752,72 @@ export default function CreateCollection({ onClose, mode = "create", collection,
                 }}
                 disabled={isBusy || isCollectionAlreadyCreated}
                 aria-current={index === phase ? "step" : undefined}
-                className="flex w-full flex-col gap-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+                className="flex w-full flex-col gap-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c86969]"
               >
                 <div className="flex items-center gap-2">
-                  <div
-                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${
-                      index === phase ? "bg-violet-600 text-white" : "bg-violet-50 text-slate-400"
-                    }`}
-                  >
+                  <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${
+                    index === phase ? "bg-[#881c1c] text-white" : "bg-[#fdf5f5] text-slate-400"
+                  }`}>
                     {index + 1}
                   </div>
-                  <span className={`text-sm font-medium ${index === phase ? "text-violet-700" : "text-slate-400"}`}>
+                  <span className={`text-sm font-medium ${
+                    index === phase ? "text-[#741717]" : "text-slate-400"
+                  }`}>
                     {phaseName}
                   </span>
                 </div>
-                <div className={`h-1 rounded-full ${index === phase ? "bg-violet-600" : "bg-violet-100"}`} />
+
+                <div className={`h-1 rounded-full ${
+                  index === phase ? "bg-[#881c1c]" : "bg-[#f5dada]"
+                }`} />
               </button>
             </div>
           ))}
         </div>
 
         <div className="mt-6">{renderPhaseContent()}</div>
-        {saveError && <p role="alert" className="mt-4 text-sm text-red-600">{saveError}</p>}
+
+        {saveError && (
+          <p role="alert" className="mt-4 text-sm text-red-600">{saveError}</p>
+        )}
 
         <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-5">
           <button
             type="button"
             onClick={handleBack}
             disabled={isBusy || isCollectionAlreadyCreated}
-            className={`flex items-center gap-2 rounded-xl bg-violet-600 px-6 py-3 text-sm font-semibold text-white ${phase === 0 ? "invisible" : ""}`}
+            className={`${primaryButton} ${phase === 0 ? "invisible" : ""}`}
           >
             <ArrowLeft className="h-4 w-4" />
             Back
           </button>
 
-          <button
-            type="button"
-            onClick={handleNext}
-            hidden={phase === phases.length - 1}
-            className="flex items-center gap-2 rounded-xl bg-violet-600 px-6 py-3 text-sm font-semibold text-white"
-          >
-            Next
-            <ArrowRight className="h-4 w-4" />
-          </button>
-
-          <button
-            type="button"
-            onClick={handleSave}
-            disabled={isBusy}
-            hidden={phase !== phases.length - 1}
-            className="flex items-center gap-2 rounded-xl bg-violet-600 px-6 py-3 text-sm font-semibold text-white disabled:cursor-wait disabled:opacity-60"
-          >
-            {isSaving
-              ? "Saving…"
-              : createdCollection
-                ? "Retry remaining changes"
-                : isEditing
-                  ? "Save Changes"
-                  : "Save"}
-          </button>
+          {phase < phases.length - 1 ? (
+            <button
+              type="button"
+              onClick={handleNext}
+              disabled={isBusy}
+              className={primaryButton}
+            >
+              Next
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={isBusy}
+              className={primaryButton}
+            >
+              {isSaving
+                ? "Saving…"
+                : createdCollection
+                  ? "Retry remaining changes"
+                  : isEditing
+                    ? "Save Changes"
+                    : "Save"}
+            </button>
+          )}
         </div>
       </div>
     </div>
