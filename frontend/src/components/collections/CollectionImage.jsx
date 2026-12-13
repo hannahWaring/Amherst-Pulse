@@ -1,7 +1,6 @@
-import { Box, CardMedia } from '@mui/material';
-import { ImageIcon } from 'lucide-react';
+import { Box, CardMedia, Typography } from '@mui/material';
 
-// Shows a collection's image_url, or a generic image icon when it is null.
+// Shows a collection image, or a named gradient placeholder when no image is set.
 export default function CollectionImage({ imageUrl, alt, sx }) {
   if (imageUrl) {
     return <CardMedia component="img" image={imageUrl} alt={alt} sx={{ objectFit: 'cover', ...sx }} />;
@@ -16,12 +15,24 @@ export default function CollectionImage({ imageUrl, alt, sx }) {
         alignItems: 'center',
         justifyContent: 'center',
         flexShrink: 0,
-        bgcolor: '#f1f5f9',
-        color: '#94a3b8',
+        background: 'linear-gradient(135deg, #6b4df6 0%, #14b8a6 100%)',
+        p: 3,
         ...sx,
       }}
     >
-      <ImageIcon size={40} strokeWidth={1.5} />
+      <Typography
+        component="span"
+        variant="h6"
+        sx={{
+          color: '#fff',
+          fontWeight: 700,
+          textAlign: 'center',
+          overflowWrap: 'anywhere',
+          textShadow: '0 1px 3px rgb(0 0 0 / 25%)',
+        }}
+      >
+        {alt}
+      </Typography>
     </Box>
   );
 }
