@@ -33,7 +33,10 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: backend/package-lock.json
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+            e2e/package-lock.json
 
       - name: Install backend dependencies
         working-directory: backend
@@ -57,3 +60,33 @@ jobs:
       - name: Run backend integration tests
         working-directory: backend
         run: npm run test:integration
+
+      # End-to-end tests (e2e/): Playwright starts the backend (with backend/.env.test, pointing
+      # at the local Supabase started above) and the Vite frontend, then drives Chromium.
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Install E2E dependencies
+        working-directory: e2e
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        working-directory: e2e
+        run: npx playwright install --with-deps chromium
+
+      - name: Reset local Supabase database
+        working-directory: backend
+        run: npx supabase db reset
+
+      - name: Run E2E tests
+        working-directory: e2e
+        run: npm test
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: e2e/playwright-report/
+          retention-days: 7

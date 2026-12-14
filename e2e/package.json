@@ -1,0 +1,14 @@
+{
+  "name": "amherst-pulse-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "pretest": "[ -n \"$CI\" ] || (./scripts/free-ports.sh && (docker info >/dev/null 2>&1 || docker desktop start --timeout 120) && cd ../backend && npx supabase start && npx supabase db reset)",
+    "test": "playwright test --pass-with-no-tests",
+    "test:ui": "playwright test --ui",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0"
+  }
+}
