@@ -143,26 +143,32 @@ export default function DefaultPage({isMyPinOpen}) {
                     return;
                 }
 
-                const [myCollections, myPins] = await Promise.all([
+                const [ownedCollections, sharedCollections, myPins] = await Promise.all([
                     apiJson('/collections/mine'),
+                    apiJson('/collections/shared'),
                     apiJson('/pins/mine'),
                 ]);
+                const myCollections = [...new Map(
+                    [...ownedCollections, ...sharedCollections].map((collection) => [collection.id, collection])
+                ).values()];
                 const pinsByCollection = await Promise.all(
                     myCollections.map((collection) => apiJson(`/pins/collection/${collection.id}`))
                 );
                 if (!isCurrent) return;
 
+                const pinsById = new Map(myPins.map((pin) => [pin.id, pin]));
                 const collectionIdsByPin = new Map();
                 pinsByCollection.forEach((collectionPins, index) => {
                     collectionPins.forEach((pin) => {
                         const ids = collectionIdsByPin.get(pin.id) ?? [];
                         ids.push(myCollections[index].id);
                         collectionIdsByPin.set(pin.id, ids);
+                        pinsById.set(pin.id, pin);
                     });
                 });
 
                 setCollections(myCollections);
-                setPins(myPins.map((pin) => ({
+                setPins([...pinsById.values()].map((pin) => ({
                     ...pin,
                     collectionIds: collectionIdsByPin.get(pin.id) ?? [],
                 })));

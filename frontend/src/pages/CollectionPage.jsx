@@ -1,6 +1,6 @@
 import React, { useContext, useEffect, useState } from 'react';
 import { Card, CardContent, Typography } from '@mui/material';
-import { ArrowLeft, MapPin, Pencil, Plus, X } from 'lucide-react';
+import { ArrowLeft, MapPin, Pencil, Plus, Share2, X } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Sidebar from '../components/Sidebar';
 import MapGGAPI from '../components/map_gg_api';
@@ -43,6 +43,12 @@ export default function CollectionPage({ collectionId }) {
   const [addingPinId, setAddingPinId] = useState(null);
   const [removingPinId, setRemovingPinId] = useState(null);
   const [addPinError, setAddPinError] = useState('');
+  const [isShareOpen, setIsShareOpen] = useState(false);
+  const [shareUsername, setShareUsername] = useState('');
+  const [shareRole, setShareRole] = useState('collaborator');
+  const [isSharing, setIsSharing] = useState(false);
+  const [shareError, setShareError] = useState('');
+  const [shareNotice, setShareNotice] = useState('');
 
 async function openAddPins() {
   setIsAddPinOpen(true);
@@ -110,6 +116,29 @@ async function removeExistingPin(pin) {
   }
 }
 
+async function shareCollection(event) {
+  event.preventDefault();
+  const username = shareUsername.trim();
+  if (!username || isSharing) return;
+
+  setIsSharing(true);
+  setShareError('');
+  setShareNotice('');
+  try {
+    await apiJson(`/collections/${collectionId}/members`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, role: shareRole }),
+    });
+    setShareUsername('');
+    setShareNotice(`${username} was added to this collection.`);
+  } catch (requestError) {
+    setShareError(requestError.message || 'Could not share this collection.');
+  } finally {
+    setIsSharing(false);
+  }
+}
+
   useEffect(() => {
     let isCurrent = true;
     setIsLoading(true);
@@ -149,10 +178,11 @@ async function removeExistingPin(pin) {
 
   const authSession = readAuthSession();
   const currentUser = authSession?.user;
-  const canEditCollection = Boolean(authSession?.access_token && currentUser && collection && (
+  const isCollectionOwner = Boolean(authSession?.access_token && currentUser && collection && (
     (collection.owner_id && currentUser.id && collection.owner_id === currentUser.id) ||
     (collection.ownerUsername && currentUser.username && collection.ownerUsername === currentUser.username)
   ));
+  const canEditCollection = isCollectionOwner || collection?.member_role === 'collaborator';
   const backHref = new URLSearchParams(window.location.search).get('from') === 'collections'
     ? '/collections'
     : '/explore';
@@ -231,20 +261,25 @@ async function removeExistingPin(pin) {
                           <Pencil className="h-4 w-4" aria-hidden="true" />
                           Edit
                         </button>
-                        <button
-                          type="button"
-                          onClick={handleDeleteCollection}
-                          disabled={isDeletingCollection}
-                          className="inline-flex items-center gap-2 rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50"
-                          aria-label="Delete collection"
-                        >
-                          {isDeletingCollection ? 'Deleting…' : 'Delete'}
-                        </button>
+                        {isCollectionOwner && (
+                          <button
+                            type="button"
+                            onClick={handleDeleteCollection}
+                            disabled={isDeletingCollection}
+                            className="inline-flex items-center gap-2 rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50"
+                            aria-label="Delete collection"
+                          >
+                            {isDeletingCollection ? 'Deleting…' : 'Delete'}
+                          </button>
+                        )}
                         </div>
                       )}
                     </div>
                     <Typography variant="body1" sx={{ mt: 1.5, color: 'text.secondary', lineHeight: 1.6 }}>
                       {collection.description}
+                    </Typography>
+                    <Typography variant="body2" sx={{ mt: 1, color: 'text.secondary' }}>
+                      Owned by {collection.owner_username ?? collection.ownerUsername ?? 'Unknown user'}
                     </Typography>
                     {deleteCollectionError && <p role="alert" className="mt-3 text-sm text-red-600">{deleteCollectionError}</p>}
                   </CardContent>
@@ -256,12 +291,64 @@ async function removeExistingPin(pin) {
   <div className="mb-4">
     <button
       type="button"
-      onClick={openAddPins}
+      onClick={() => isAddPinOpen ? setIsAddPinOpen(false) : openAddPins()}
       className="rounded-xl bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-700"
     >
-      Edit Pins
+      {isAddPinOpen ? 'Save Pins' : 'Edit Pins'}
     </button>
+    {isCollectionOwner && (
+      <button
+        type="button"
+        onClick={() => {
+          setIsShareOpen((current) => !current);
+          setShareError('');
+          setShareNotice('');
+        }}
+        className="ml-2 inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+        aria-expanded={isShareOpen}
+      >
+        <Share2 className="h-4 w-4" aria-hidden="true" />
+        Share
+      </button>
+    )}
     {addPinError && <p role="alert" className="mt-2 text-sm text-red-600">{addPinError}</p>}
+
+    {isShareOpen && isCollectionOwner && (
+      <form onSubmit={shareCollection} className="mt-3 rounded-xl border border-slate-200 bg-white p-4">
+        <label htmlFor="share-collection-username" className="block text-sm font-semibold text-[#1f2757]">
+          Share with a username
+        </label>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <input
+            id="share-collection-username"
+            value={shareUsername}
+            onChange={(event) => setShareUsername(event.target.value)}
+            placeholder="Username"
+            disabled={isSharing}
+            className="min-w-40 flex-1 rounded-lg border border-slate-200 px-3 py-2 text-sm"
+          />
+          <select
+            aria-label="Sharing role"
+            value={shareRole}
+            onChange={(event) => setShareRole(event.target.value)}
+            disabled={isSharing}
+            className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+          >
+            <option value="collaborator">Collaborator</option>
+            <option value="viewer">Viewer</option>
+          </select>
+          <button
+            type="submit"
+            disabled={isSharing || !shareUsername.trim()}
+            className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+          >
+            {isSharing ? 'Sharing…' : 'Share'}
+          </button>
+        </div>
+        {shareError && <p role="alert" className="mt-2 text-sm text-red-600">{shareError}</p>}
+        {shareNotice && <p role="status" className="mt-2 text-sm text-slate-600">{shareNotice}</p>}
+      </form>
+    )}
 
     {isAddPinOpen && (
       <div className="mt-3 rounded-xl border border-slate-200 bg-white p-4">
@@ -269,13 +356,7 @@ async function removeExistingPin(pin) {
           <h3 className="font-semibold text-[#1f2757]">
             Choose from My Pins
           </h3>
-          <button
-            type="button"
-            onClick={() => setIsAddPinOpen(false)}
-            className="text-sm text-slate-600"
-          >
-            Close
-          </button>
+          <span className="text-xs text-slate-500">Changes save as you add or remove pins.</span>
         </div>
 
         {isLoadingAvailablePins && (
