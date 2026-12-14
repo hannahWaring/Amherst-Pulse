@@ -40,11 +40,12 @@ test("sign up and create collection", async ({ page }) => {
 });
 
 test.describe("signed in", () => {
+  const username = `user_${Date.now()}`;
   test.beforeAll(async ({ browser }) => {
     const page = await browser.newPage();
     await page.goto("http://localhost:5173/");
     await page.getByRole("textbox", { name: "Username" }).click();
-    await page.getByRole("textbox", { name: "Username" }).fill("username");
+    await page.getByRole("textbox", { name: "Username" }).fill(username);
     await page.getByRole("textbox", { name: "Username" }).press("Tab");
     await page.getByRole("textbox", { name: "Password" }).fill("password");
     await page.getByRole("button", { name: "Sign up" }).click();
@@ -57,7 +58,7 @@ test.describe("signed in", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("http://localhost:5173/");
     await page.getByRole("textbox", { name: "Username" }).click();
-    await page.getByRole("textbox", { name: "Username" }).fill("username");
+    await page.getByRole("textbox", { name: "Username" }).fill(username);
     await page.getByRole("textbox", { name: "Username" }).press("Tab");
     await page.getByRole("textbox", { name: "Password" }).fill("password");
     await page.getByRole("button", { name: "Log In" }).click();
@@ -72,7 +73,7 @@ test.describe("signed in", () => {
       .click();
     await page
       .getByRole("searchbox", { name: "Search for a pin location" })
-      .fill("Du Bois ");
+      .fill("Du Bois Library Amherst");
     await page
       .getByRole("button", { name: "Du Bois Library, Amherst, MA" })
       .click();
@@ -107,10 +108,11 @@ test.describe("signed in", () => {
       .click();
     await page
       .getByRole("searchbox", { name: "Search for a pin location" })
-      .fill("lederle");
+      .fill("Lederle Graduate Research Tower Amherst");
     await page
       .getByRole("button", {
         name: "Lederle Graduate Research Tower, North Pleasant Street, Amherst, MA, USA",
+        exact: true,
       })
       .click();
     await page.getByRole("textbox", { name: "e.g. Du Bois library" }).click();
