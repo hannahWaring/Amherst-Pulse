@@ -7,7 +7,7 @@ export default function Toggle({ checked, onChange, label }) {
       aria-label={label}
       onClick={() => onChange(!checked)}
       className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
-        checked ? 'bg-violet-600' : 'bg-slate-300 dark:bg-slate-600'
+        checked ? 'bg-[#881c1c]' : 'bg-slate-300 dark:bg-slate-600'
       }`}
     >
       <span

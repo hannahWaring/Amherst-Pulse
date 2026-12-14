@@ -220,7 +220,7 @@ async function shareCollection(event) {
             {/* Back to Explore */}
             <a
               href={backHref}
-              className="inline-flex items-center gap-2 text-sm font-semibold text-[#6b4df6] hover:underline"
+              className="inline-flex items-center gap-2 text-sm font-semibold text-[#881c1c] hover:underline"
             >
               <ArrowLeft className="h-4 w-4" />
               {backLabel}
@@ -292,7 +292,7 @@ async function shareCollection(event) {
     <button
       type="button"
       onClick={() => isAddPinOpen ? setIsAddPinOpen(false) : openAddPins()}
-      className="rounded-xl bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-700"
+      className="rounded-xl bg-[#881c1c] px-4 py-2 text-sm font-semibold text-white hover:bg-[#741717]"
     >
       {isAddPinOpen ? 'Save Pins' : 'Edit Pins'}
     </button>
@@ -340,7 +340,7 @@ async function shareCollection(event) {
           <button
             type="submit"
             disabled={isSharing || !shareUsername.trim()}
-            className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+            className="rounded-lg bg-[#881c1c] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
           >
             {isSharing ? 'Sharing…' : 'Share'}
           </button>
@@ -390,7 +390,7 @@ async function shareCollection(event) {
                   onClick={() => addExistingPin(pin)}
                   disabled={addingPinId !== null || removingPinId !== null}
                   aria-label={`Add ${pin.title} to this collection`}
-                  className="rounded-full border border-slate-200 p-2 text-violet-700 hover:bg-violet-50 disabled:opacity-50"
+                  className="rounded-full border border-slate-200 p-2 text-[#741717] hover:bg-[#fdf5f5] disabled:opacity-50"
                 >
                   {addingPinId === pin.id ? <span className="px-1 text-xs">Adding…</span> : <Plus className="h-4 w-4" />}
                 </button>
@@ -408,7 +408,7 @@ async function shareCollection(event) {
                     {(collection.pins ?? []).map((pin) => (
                       <li
                         key={pin.id}
-                        className={`flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 ${rowSpacing[layout]} ${expandedPinId === pin.id ? 'ring-2 ring-violet-200' : ''}`}
+                        className={`flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 ${rowSpacing[layout]} ${expandedPinId === pin.id ? 'ring-2 ring-[#edc2c2]' : ''}`}
                       >
                         <button
                           type="button"
@@ -416,7 +416,7 @@ async function shareCollection(event) {
                           aria-expanded={expandedPinId === pin.id}
                           className="flex min-w-0 flex-1 items-start gap-3 py-1 text-left"
                         >
-                          <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[#6b4df6]" />
+                          <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[#881c1c]" />
                           <div className="min-w-0 flex-1">
                             <p className="text-sm font-semibold text-[#1f2757]">{pin.name}</p>
                             <p className="text-xs text-slate-500">{pin.location}</p>

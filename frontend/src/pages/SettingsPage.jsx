@@ -48,7 +48,7 @@ export default function SettingsPage({ onLogout }) {
                       aria-current={activeTab === tab.id ? 'page' : undefined}
                       className={`flex items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-medium ${
                         activeTab === tab.id
-                          ? 'bg-violet-100 text-violet-700 dark:bg-violet-500/20 dark:text-violet-400'
+                          ? 'bg-[#fbe8e8] text-[#741717] dark:bg-[#b04a4a]/20 dark:text-[#e79a9a]'
                           : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/5'
                       }`}
                     >

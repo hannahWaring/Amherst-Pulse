@@ -137,7 +137,7 @@ export default function MyPins({
           </p>
           <a
             href="/"
-            className="mt-4 inline-flex rounded-xl bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-700"
+            className="mt-4 inline-flex rounded-xl bg-[#881c1c] px-4 py-2 text-sm font-semibold text-white hover:bg-[#741717]"
           >
             Log in
           </a>
@@ -174,7 +174,7 @@ export default function MyPins({
               {filteredPins.map((pin) => (
                 <div
                   key={pin.key}
-                  className="cursor-pointer overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md focus:outline-none focus:ring-2 focus:ring-violet-400"
+                  className="cursor-pointer overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md focus:outline-none focus:ring-2 focus:ring-[#e79a9a]"
                   role="group"
                   tabIndex={0}
                   aria-label={`View details for ${pin.label}`}

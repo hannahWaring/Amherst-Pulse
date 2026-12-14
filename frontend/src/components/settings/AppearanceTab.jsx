@@ -18,7 +18,7 @@ function OptionPicker({ options, selected, onSelect, label }) {
           onClick={() => onSelect(option)}
           className={`rounded-lg px-3 py-1.5 text-sm font-medium ${
             selected === option
-              ? 'bg-white text-violet-700 shadow-sm dark:bg-[#30363d] dark:text-violet-400'
+              ? 'bg-white text-[#741717] shadow-sm dark:bg-[#30363d] dark:text-[#e79a9a]'
               : 'text-slate-500 dark:text-slate-400'
           }`}
         >
@@ -72,7 +72,7 @@ export default function AppearanceTab({
               value={fontSize}
               onChange={handleFontSizeChange}
               aria-label="Font size"
-              className="w-40 accent-violet-600"
+              className="w-40 accent-[#881c1c]"
             />
             <datalist id="font-size-default">
               <option value={DEFAULT_FONT_SIZE} />
