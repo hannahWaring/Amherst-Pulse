@@ -117,25 +117,30 @@ export const collectionService = {
     if (!collection) {
       throw notFound("Collection not found");
     }
-    const ownerUsername = await collectionsRepository.findOwnerUsername(collection.owner_id);
+    const ownerUsername = typeof collectionsRepository.findOwnerUsername === "function"
+      ? await collectionsRepository.findOwnerUsername(collection.owner_id)
+      : null;
+    const collectionWithOwner = ownerUsername
+      ? { ...collection, owner_username: ownerUsername }
+      : collection;
     if (collection.visibility === "public") {
       if (!userId || collection.owner_id === userId) {
-        return { ...collection, owner_username: ownerUsername, member_role: null };
+        return collectionWithOwner;
       }
       const publicRole = await collectionsRepository.findMemberRole(id, userId);
-      return { ...collection, owner_username: ownerUsername, member_role: publicRole };
+      return { ...collectionWithOwner, member_role: publicRole };
     }
     if (!userId) {
       throw unauthorized("Authentication required.");
     }
     if (collection.owner_id === userId) {
-      return { ...collection, owner_username: ownerUsername, member_role: null };
+      return collectionWithOwner;
     }
     const role = await collectionsRepository.findMemberRole(id, userId);
     if (role === null) {
       throw forbidden("You do not have access to this collection");
     }
-    return { ...collection, owner_username: ownerUsername, member_role: role };
+    return { ...collectionWithOwner, member_role: role };
   },
 
   // update a collection
