@@ -72,13 +72,13 @@ ALTER TABLE "pins" ADD FOREIGN KEY ("creator_id") REFERENCES "profiles" ("id") D
 
 ALTER TABLE "collections" ADD FOREIGN KEY ("owner_id") REFERENCES "profiles" ("id") DEFERRABLE INITIALLY IMMEDIATE;
 
-ALTER TABLE "collection_pins" ADD FOREIGN KEY ("collection_id") REFERENCES "collections" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE "collection_pins" ADD FOREIGN KEY ("collection_id") REFERENCES "collections" ("id") ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE;
 
-ALTER TABLE "collection_pins" ADD FOREIGN KEY ("pin_id") REFERENCES "pins" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE "collection_pins" ADD FOREIGN KEY ("pin_id") REFERENCES "pins" ("id") ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "collection_pins" ADD FOREIGN KEY ("added_by") REFERENCES "profiles" ("id") DEFERRABLE INITIALLY IMMEDIATE;
 
-ALTER TABLE "collection_members" ADD FOREIGN KEY ("collection_id") REFERENCES "collections" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE "collection_members" ADD FOREIGN KEY ("collection_id") REFERENCES "collections" ("id") ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "collection_members" ADD FOREIGN KEY ("user_id") REFERENCES "profiles" ("id") DEFERRABLE INITIALLY IMMEDIATE;
 
