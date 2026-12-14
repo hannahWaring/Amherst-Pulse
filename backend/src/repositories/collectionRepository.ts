@@ -78,6 +78,16 @@ export const collectionsRepository = {
     return data as Collection | null;
   },
 
+  async findOwnerUsername(ownerId: string): Promise<string | null> {
+    const { data, error } = await supabaseAdmin
+      .from("profiles")
+      .select("username")
+      .eq("id", ownerId)
+      .maybeSingle();
+    if (error) throw error;
+    return data?.username ?? null;
+  },
+
   // update a collection- change any one of the collection fields
 async update(
   id: string,

@@ -117,20 +117,25 @@ export const collectionService = {
     if (!collection) {
       throw notFound("Collection not found");
     }
+    const ownerUsername = await collectionsRepository.findOwnerUsername(collection.owner_id);
     if (collection.visibility === "public") {
-      return collection;
+      if (!userId || collection.owner_id === userId) {
+        return { ...collection, owner_username: ownerUsername, member_role: null };
+      }
+      const publicRole = await collectionsRepository.findMemberRole(id, userId);
+      return { ...collection, owner_username: ownerUsername, member_role: publicRole };
     }
     if (!userId) {
       throw unauthorized("Authentication required.");
     }
     if (collection.owner_id === userId) {
-      return collection;
+      return { ...collection, owner_username: ownerUsername, member_role: null };
     }
     const role = await collectionsRepository.findMemberRole(id, userId);
     if (role === null) {
       throw forbidden("You do not have access to this collection");
     }
-    return collection;
+    return { ...collection, owner_username: ownerUsername, member_role: role };
   },
 
   // update a collection
@@ -148,8 +153,8 @@ async updateCollection(
     throw notFound("Collection not found");
   }
 
-  if (existingCollection.owner_id !== userId) {
-    throw forbidden("Only the owner of this collection can do this");
+  if (!(await canEditPins(existingCollection, userId))) {
+    throw forbidden("Only the owner or a collaborator of this collection can do this");
   }
 
   // Upload a new image only if the user provided one.

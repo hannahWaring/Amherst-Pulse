@@ -264,7 +264,7 @@ router.get("/:id", optionalAuthenticate, getCollection);
  * /collections/{id}:
  *   patch:
  *     summary: Update a collection
- *     description: Only the owner can update the collection's title, description, or visibility.
+ *     description: The owner or a collaborator can update the collection's title, description, image, or visibility.
  *     tags: [Collections]
  *     security:
  *       - bearerAuth: []
@@ -291,7 +291,7 @@ router.get("/:id", optionalAuthenticate, getCollection);
  *       401:
  *         description: Authentication required.
  *       403:
- *         description: Only the owner of this collection can do this.
+ *         description: Only the owner or a collaborator of this collection can do this.
  *       404:
  *         description: Collection not found.
  *       500:
