@@ -8,7 +8,7 @@ Here we provide a guide to running the backend and frontend. Note that we assume
 
 First, make sure you have Node 22 installed. From the project root, enter `backend/` and run `npm ci` to install the needed packages.
 
-You will first need to create a Supabase project. Then, copy `.env.example` in ``to`.env`, and fill in each field as follows:
+You will first need to create a Supabase project. Then, copy `.env.example` to `.env`, and fill in each field as follows:
 - Set `SUPABASE_URL` to your project's associated URL.
 - Set `SUPABASE_PUBLISHABLE_KEY` to your project's publishable key.
 - Set `SUPABASE_SECRET_KEY` to your project's secret key.
