@@ -14,7 +14,8 @@ CREATE TABLE "pins" (
   "starts_at" timestamp,
   "ends_at" timestamp,
   "is_all_day" boolean NOT NULL DEFAULT false,
-  "recurrence_rule" varchar
+  "recurrence_rule" varchar,
+  "image_url" text
 );
 
 CREATE TABLE "collections" (
@@ -23,7 +24,8 @@ CREATE TABLE "collections" (
   "title" varchar NOT NULL,
   "description" text,
   "visibility" varchar NOT NULL DEFAULT 'private',
-  "viewer_can_add_pins" boolean NOT NULL DEFAULT false
+  "viewer_can_add_pins" boolean NOT NULL DEFAULT false,
+  "image_url" text
 );
 
 CREATE TABLE "collection_pins" (
@@ -83,3 +85,10 @@ ALTER TABLE "collection_members" ADD FOREIGN KEY ("collection_id") REFERENCES "c
 ALTER TABLE "collection_members" ADD FOREIGN KEY ("user_id") REFERENCES "profiles" ("id") DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "collection_members" ADD FOREIGN KEY ("invited_by") REFERENCES "profiles" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+-- Public storage buckets for pin and collection images (used by pinService and collectionService)
+INSERT INTO storage.buckets (id, name, public)
+VALUES
+  ('pin-images', 'pin-images', true),
+  ('collection-images', 'collection-images', true)
+ON CONFLICT (id) DO NOTHING;

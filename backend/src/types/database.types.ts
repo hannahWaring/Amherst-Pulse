@@ -47,6 +47,7 @@ export type Database = {
           role: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           can_add_pins?: boolean
           collection_id: string
@@ -91,6 +92,7 @@ export type Database = {
           collection_id: string
           pin_id: string
         }
+        ComputedFields: never
         Insert: {
           added_by?: string | null
           collection_id: string
@@ -134,6 +136,7 @@ export type Database = {
           title: string
           visibility: string
         }
+        ComputedFields: never
         Insert: {
           description?: string | null
           id: string
@@ -175,6 +178,7 @@ export type Database = {
           starts_at: string | null
           title: string
         }
+        ComputedFields: never
         Insert: {
           creator_id: string
           description?: string | null
@@ -218,6 +222,7 @@ export type Database = {
           id: string
           username: string
         }
+        ComputedFields: never
         Insert: {
           id: string
           username: string
