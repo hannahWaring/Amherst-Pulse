@@ -30,10 +30,10 @@ export default function AccountTab({ onLogout }) {
   if (!isLoggedIn) {
     return (
       <div className="flex items-center gap-5">
-        <UserCircle aria-label="User profile" className="h-20 w-20 text-violet-600 dark:text-violet-400" />
+        <UserCircle aria-label="User profile" className="h-20 w-20 text-[#881c1c] dark:text-[#e79a9a]" />
         <div>
           <p className="font-semibold text-slate-700 dark:text-slate-200">Not logged in</p>
-          <a href="/" className="mt-2 inline-flex rounded-xl bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-700">Log in</a>
+          <a href="/" className="mt-2 inline-flex rounded-xl bg-[#881c1c] px-4 py-2 text-sm font-semibold text-white hover:bg-[#741717]">Log in</a>
         </div>
       </div>
     );
@@ -43,11 +43,11 @@ export default function AccountTab({ onLogout }) {
     <div className="flex flex-col gap-8">
       <div className="flex items-center gap-5">
         {username ? (
-          <div aria-label={`${username}'s profile`} className="flex h-20 w-20 items-center justify-center rounded-full bg-violet-100 text-3xl font-bold uppercase text-violet-700 dark:bg-violet-500/20 dark:text-violet-300">
+          <div aria-label={`${username}'s profile`} className="flex h-20 w-20 items-center justify-center rounded-full bg-[#fbe8e8] text-3xl font-bold uppercase text-[#741717] dark:bg-[#b04a4a]/20 dark:text-[#ffb4b4]">
             {username.charAt(0)}
           </div>
         ) : (
-          <UserCircle aria-label="User profile" className="h-20 w-20 text-violet-600 dark:text-violet-400" />
+          <UserCircle aria-label="User profile" className="h-20 w-20 text-[#881c1c] dark:text-[#e79a9a]" />
         )}
         <div>
           <p className="text-sm text-slate-500 dark:text-slate-400">Signed in as</p>

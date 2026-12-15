@@ -77,9 +77,27 @@ export async function apiFetch(path, options = {}) {
 export async function apiJson(path, options = {}) {
   const response = await apiFetch(path, options);
   const body = await response.json().catch(() => ({}));
+
   if (!response.ok) {
-    throw new Error(body.error?.message || `Request failed (${response.status}).`);
+    const error = body?.error;
+    const method = options.method?.toUpperCase();
+    const isPinSave =
+      (method === "POST" && path === "/pins") ||
+      (method === "PATCH" && /^\/pins\/[^/?]+$/.test(path));
+
+    if (isPinSave && response.status === 400 && Array.isArray(error?.details)) {
+      const details = error.details.filter(
+        (detail) => typeof detail === "string" && detail.trim()
+      );
+
+      if (details.length > 0) {
+        throw new Error(details.join(" "));
+      }
+    }
+
+    throw new Error(error?.message || `Request failed (${response.status}).`);
   }
+
   return body;
 }
 

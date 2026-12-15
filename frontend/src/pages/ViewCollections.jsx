@@ -44,7 +44,7 @@ function CollectionSection({ id, title, collections, isLoading, error, emptyMess
                 <Typography component="h3" variant="h6" sx={{ fontWeight: 700, color: '#1f2757' }}>
                   {collection.title}
                 </Typography>
-                <Typography variant="subtitle2" sx={{ mt: 0.5, color: '#6b4df6', fontWeight: 600 }}>
+                <Typography variant="subtitle2" sx={{ mt: 0.5, color: '#881c1c', fontWeight: 600 }}>
                   {collection.visibility}
                 </Typography>
                 <Typography variant="body2" sx={{ mt: 1.5, color: 'text.secondary', lineHeight: 1.6 }}>
@@ -143,7 +143,7 @@ export default function ViewCollections() {
                 </p>
                 <a
                   href="/"
-                  className="mt-4 inline-flex rounded-xl bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-700"
+                  className="mt-4 inline-flex rounded-xl bg-[#881c1c] px-4 py-2 text-sm font-semibold text-white hover:bg-[#741717]"
                 >
                   Log in
                 </a>

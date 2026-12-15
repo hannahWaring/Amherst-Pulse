@@ -59,7 +59,7 @@ export default function WelcomePage({ onGetStarted }) {
   };
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-[#f5f3ff]">
+    <main className="relative min-h-screen overflow-hidden bg-[#fdf5f5]">
       <div className="mx-auto w-full max-w-none px-4 pt-8 pb-8 md:px-8">
         {/* Background map */}
         <img
@@ -86,7 +86,7 @@ export default function WelcomePage({ onGetStarted }) {
                 }}
                 className="whitespace-nowrap"
               >
-                Amherst <span style={{ color: "#6b4df6" }}>Pulse</span>
+                Amherst <span style={{ color: "#881c1c" }}>Pulse</span>
               </h1>
 
               <p className="mt-2 text-base font-medium text-[#5f6b8a] sm:text-lg md:text-xl">
@@ -122,8 +122,8 @@ export default function WelcomePage({ onGetStarted }) {
 
           {/* Information card */}
           <div className="absolute bottom-[8%] left-[5%] z-20 flex items-center gap-4 rounded-2xl border border-white/80 bg-white/95 px-6 py-5 shadow-xl backdrop-blur-sm">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-indigo-50">
-              <Compass className="h-7 w-7 text-indigo-600" />
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-[#fdf5f5]">
+              <Compass className="h-7 w-7 text-[#881c1c]" />
             </div>
 
             <div className="text-left">
@@ -177,7 +177,7 @@ export default function WelcomePage({ onGetStarted }) {
                   placeholder="Enter your username"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  className="w-full rounded-xl border border-gray-300 px-4 py-3 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
+                  className="w-full rounded-xl border border-gray-300 px-4 py-3 outline-none transition focus:border-[#b04a4a] focus:ring-2 focus:ring-[#edc2c2]"
                 />
               </div>
 
@@ -198,7 +198,7 @@ export default function WelcomePage({ onGetStarted }) {
                     placeholder="Enter your password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full rounded-xl border border-gray-300 px-4 py-3 pr-12 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
+                    className="w-full rounded-xl border border-gray-300 px-4 py-3 pr-12 outline-none transition focus:border-[#b04a4a] focus:ring-2 focus:ring-[#edc2c2]"
                   />
 
                   <button
@@ -227,7 +227,7 @@ export default function WelcomePage({ onGetStarted }) {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 py-3 font-semibold text-white shadow-lg shadow-indigo-500/25 transition hover:from-indigo-700 hover:to-violet-700"
+                className="w-full rounded-xl bg-gradient-to-r from-[#881c1c] to-[#881c1c] py-3 font-semibold text-white shadow-lg shadow-[#b04a4a]/25 transition hover:from-[#741717] hover:to-[#741717]"
               >
                 {isSubmitting ? "Please wait..." : isSignUp ? "Sign Up" : "Log In"}
               </button>
@@ -238,7 +238,7 @@ export default function WelcomePage({ onGetStarted }) {
                 <button
                   type="button"
                   onClick={toggleMode}
-                  className="font-semibold text-[#6b4df6] hover:underline"
+                  className="font-semibold text-[#881c1c] hover:underline"
                 >
                   {isSignUp ? "Log in" : "Sign up"}
                 </button>
@@ -256,7 +256,7 @@ export default function WelcomePage({ onGetStarted }) {
                   closeLogin();
                   onGetStarted?.();
                 }}
-                className="w-full rounded-xl border-2 border-[#6b4df6] bg-white py-3 font-semibold text-[#6b4df6] transition hover:bg-[#f5f3ff]"
+                className="w-full rounded-xl border-2 border-[#881c1c] bg-white py-3 font-semibold text-[#881c1c] transition hover:bg-[#fdf5f5]"
               >
                 Continue as Guest
               </button>

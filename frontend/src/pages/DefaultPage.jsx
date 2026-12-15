@@ -47,7 +47,7 @@ function PinDetailView({ pin, pins, collections, onBack, onPinClick, backLabel =
                 <button
                     type="button"
                     onClick={onBack}
-                    className="inline-flex items-center gap-2 text-sm font-semibold text-[#6b4df6] hover:underline"
+                    className="inline-flex items-center gap-2 text-sm font-semibold text-[#881c1c] hover:underline"
                 >
                     <ArrowLeft className="h-4 w-4" />
                     {backLabel}

@@ -113,7 +113,7 @@ function LocationSearch({ value, onChange, onSelect }) {
               <button
                 type="button"
                 onClick={() => chooseSuggestion(suggestion)}
-                className="w-full px-4 py-3 text-left text-sm text-slate-700 hover:bg-violet-50"
+                className="w-full px-4 py-3 text-left text-sm text-slate-700 hover:bg-[#fdf5f5]"
               >
                 {suggestion.placePrediction?.text?.toString()}
               </button>
@@ -269,7 +269,7 @@ export default function CreatePin({ onClose, mode = 'create', pin, onSave }) {
         <div className="max-h-[calc(100dvh-2rem)] w-full max-w-4xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <MapPin className="h-6 w-6 text-violet-600" />
+              <MapPin className="h-6 w-6 text-[#881c1c]" />
               <h2 className="text-2xl font-bold text-[#1f2757]">{isEditing ? 'Edit Pin' : 'Create New Pin'}</h2>
             </div>
             <button type="button" onClick={handleClose} aria-label="Close Modal" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100">
@@ -287,33 +287,33 @@ export default function CreatePin({ onClose, mode = 'create', pin, onSave }) {
                   setPhase(index);
                 }}
                 aria-current={index === phase ? 'step' : undefined}
-                className="flex w-full flex-col gap-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+                className="flex w-full flex-col gap-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#e79a9a]"
               >
                 <div className="flex items-center gap-2">
-                  <div className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold ${index === phase ? 'bg-violet-600 text-white' : 'bg-violet-50 text-slate-400'}`}>{index + 1}</div>
-                  <span className={`text-sm font-medium ${index === phase ? 'text-violet-700' : 'text-slate-400'}`}>{name}</span>
+                  <div className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold ${index === phase ? 'bg-[#881c1c] text-white' : 'bg-[#fdf5f5] text-slate-400'}`}>{index + 1}</div>
+                  <span className={`text-sm font-medium ${index === phase ? 'text-[#741717]' : 'text-slate-400'}`}>{name}</span>
                 </div>
-                <div className={`h-1 rounded-full ${index === phase ? 'bg-violet-600' : 'bg-violet-100'}`} />
+                <div className={`h-1 rounded-full ${index === phase ? 'bg-[#881c1c]' : 'bg-[#fbe8e8]'}`} />
               </button>
             ))}
           </div>
 
           {phase === 0 ? (
             <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
-              <div className="rounded-2xl bg-[#F8F6FF] p-5">
+              <div className="rounded-2xl bg-[#fdf5f5] p-5">
                 <h3 className="mb-3 text-lg font-bold text-[#1f2757]">Where is your pin?</h3>
-                <div className="flex min-h-20 items-center gap-3 rounded-xl border border-violet-100 bg-white px-4 py-3">
-                  <MapPin className="h-5 w-5 shrink-0 text-violet-500" />
+                <div className="flex min-h-20 items-center gap-3 rounded-xl border border-[#fbe8e8] bg-white px-4 py-3">
+                  <MapPin className="h-5 w-5 shrink-0 text-[#b04a4a]" />
                   <p className="text-sm text-slate-600">{locationName || 'Choose a location from the suggestions.'}</p>
                 </div>
                 <div className="mt-5">
-                  <label className="relative flex h-36 cursor-pointer flex-col items-center justify-center gap-3 overflow-hidden rounded-xl border-2 border-dashed border-violet-200 bg-white">
+                  <label className="relative flex h-36 cursor-pointer flex-col items-center justify-center gap-3 overflow-hidden rounded-xl border-2 border-dashed border-[#edc2c2] bg-white">
                     {image ? (
                       <img src={image} alt="Pin photo preview" className="absolute inset-0 h-full w-full object-cover" />
                     ) : (
-                      <Upload className="h-9 w-9 text-violet-500" />
+                      <Upload className="h-9 w-9 text-[#b04a4a]" />
                     )}
-                    <span className="relative rounded-lg bg-white/90 px-3 py-2 text-sm font-medium text-violet-700">
+                    <span className="relative rounded-lg bg-white/90 px-3 py-2 text-sm font-medium text-[#741717]">
                       {image ? 'Change photo' : 'Upload a photo'}
                     </span>
                     <input
@@ -352,16 +352,16 @@ export default function CreatePin({ onClose, mode = 'create', pin, onSave }) {
                 </div>
                 <div>
                   <label className="mb-2 block text-sm font-semibold text-[#1f2757]">Pin Title <span className="text-red-500">*</span></label>
-                  <input type="text" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="e.g. Du Bois library" className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-100" />
+                  <input type="text" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="e.g. Du Bois library" className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 outline-none focus:border-[#b04a4a] focus:ring-2 focus:ring-[#fbe8e8]" />
                 </div>
                 <div>
                   <label className="mb-2 block text-sm font-semibold text-[#1f2757]">Description</label>
-                  <textarea rows={5} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="What's happening here?" className="w-full resize-none rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-100" />
+                  <textarea rows={5} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="What's happening here?" className="w-full resize-none rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-800 outline-none focus:border-[#b04a4a] focus:ring-2 focus:ring-[#fbe8e8]" />
                 </div>
               </div>
             </div>
           ) : (
-            <div className="mt-6 rounded-2xl bg-[#F8F6FF] p-5">
+            <div className="mt-6 rounded-2xl bg-[#fdf5f5] p-5">
               <h3 className="mb-4 text-lg font-bold text-[#1f2757]">Date and time</h3>
               <label className="mb-2 block text-sm font-semibold text-[#1f2757]">Date <span className="text-red-500">*</span></label>
               <input type="date" value={date} onChange={(event) => {
@@ -384,7 +384,7 @@ export default function CreatePin({ onClose, mode = 'create', pin, onSave }) {
     type="checkbox"
     checked={isAllDay}
     onChange={(event) => setIsAllDay(event.target.checked)}
-    className="accent-violet-600"
+    className="accent-[#881c1c]"
   />
   All day
 </label>
@@ -416,17 +416,17 @@ export default function CreatePin({ onClose, mode = 'create', pin, onSave }) {
 
           {error && <p role="alert" className="mt-4 text-sm text-red-600">{error}</p>}
           <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-5">
-            <button type="button" onClick={() => { setError(''); setPhase(0); }} className={`flex items-center gap-2 rounded-xl bg-violet-600 px-6 py-3 text-sm font-semibold text-white ${phase === 0 ? 'invisible' : ''}`}>
+            <button type="button" onClick={() => { setError(''); setPhase(0); }} className={`flex items-center gap-2 rounded-xl bg-[#881c1c] px-6 py-3 text-sm font-semibold text-white ${phase === 0 ? 'invisible' : ''}`}>
               <ArrowLeft className="h-4 w-4" />
               Back
             </button>
             <div className="ml-auto flex gap-3">
               {phase === 0 ? (
-                <button type="button" onClick={() => { setError(''); setPhase(1); }} className="flex items-center gap-2 rounded-xl bg-violet-600 px-6 py-3 text-sm font-semibold text-white">
+                <button type="button" onClick={() => { setError(''); setPhase(1); }} className="flex items-center gap-2 rounded-xl bg-[#881c1c] px-6 py-3 text-sm font-semibold text-white">
                   Next <ArrowRight className="h-4 w-4" />
                 </button>
               ) : (
-                <button type="button" onClick={handleSave} disabled={isSaving} className="rounded-xl bg-violet-600 px-6 py-3 text-sm font-semibold text-white disabled:cursor-wait disabled:opacity-60">
+                <button type="button" onClick={handleSave} disabled={isSaving} className="rounded-xl bg-[#881c1c] px-6 py-3 text-sm font-semibold text-white disabled:cursor-wait disabled:opacity-60">
                   {isSaving ? 'Saving…' : isEditing ? 'Save Changes' : 'Create'}
                 </button>
               )}
