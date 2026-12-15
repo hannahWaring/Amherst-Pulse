@@ -86,7 +86,9 @@ ALTER TABLE "collection_members" ADD FOREIGN KEY ("user_id") REFERENCES "profile
 
 ALTER TABLE "collection_members" ADD FOREIGN KEY ("invited_by") REFERENCES "profiles" ("id") DEFERRABLE INITIALLY IMMEDIATE;
 
--- Public storage bucket for collection images (used by collectionService)
+-- Public storage buckets for pin and collection images (used by pinService and collectionService)
 INSERT INTO storage.buckets (id, name, public)
-VALUES ('collection-images', 'collection-images', true)
+VALUES
+  ('pin-images', 'pin-images', true),
+  ('collection-images', 'collection-images', true)
 ON CONFLICT (id) DO NOTHING;
