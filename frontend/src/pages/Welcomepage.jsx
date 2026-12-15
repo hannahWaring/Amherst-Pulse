@@ -63,7 +63,7 @@ export default function WelcomePage({ onGetStarted }) {
       <div className="mx-auto w-full max-w-none px-4 pt-8 pb-8 md:px-8">
         {/* Background map */}
         <img
-          src="/isometric-3d-map.png"
+          src="/welcome-map-amherst.png"
           alt="Illustrated campus map"
           className="absolute inset-0 h-full w-full object-cover object-center pointer-events-none"
         />
@@ -71,7 +71,7 @@ export default function WelcomePage({ onGetStarted }) {
         {/* Header */}
         <header className="relative z-20 flex items-center justify-center gap-5">
           <div className="flex items-center gap-5">
-            <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#6d28d9] to-[#8b5cf6] shadow-lg">
+            <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-[#881c1c] shadow-lg">
               <MapPin className="h-10 w-10 text-white" strokeWidth={2.5} />
             </div>
 
@@ -150,7 +150,7 @@ export default function WelcomePage({ onGetStarted }) {
           <div className="relative w-full max-w-md rounded-3xl bg-white p-8 shadow-2xl">
             {/* Login heading */}
             <div className="mb-8 text-center">
-              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-[#6d28d9] to-[#8b5cf6]">
+              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-[#881c1c]">
                 <MapPin className="h-7 w-7 text-white" strokeWidth={2.5} />
               </div>
 
@@ -227,7 +227,7 @@ export default function WelcomePage({ onGetStarted }) {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full rounded-xl bg-gradient-to-r from-[#881c1c] to-[#881c1c] py-3 font-semibold text-white shadow-lg shadow-[#b04a4a]/25 transition hover:from-[#741717] hover:to-[#741717]"
+                className="w-full rounded-xl bg-[#881c1c] py-3 font-semibold text-white shadow-lg shadow-[#b04a4a]/25 transition hover:from-[#741717] hover:to-[#741717]"
               >
                 {isSubmitting ? "Please wait..." : isSignUp ? "Sign Up" : "Log In"}
               </button>
